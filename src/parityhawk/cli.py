@@ -105,7 +105,8 @@ RANK = {"MATCH": 0, "EXPLAINED": 1, "MISMATCH": 2, "ERROR": 3}
 
 
 def cmd_run_all(args):
-    files = sorted(glob.glob(os.path.join(args.folder, "*.yml")) + glob.glob(os.path.join(args.folder, "*.yaml")))
+    files = sorted(f for f in glob.glob(os.path.join(args.folder, "*.yml")) + glob.glob(os.path.join(args.folder, "*.yaml"))
+                   if not f.endswith((".approvals.yml", ".approvals.yaml")))
     if not files:
         print(f"No .yml files in {args.folder}")
         return 3

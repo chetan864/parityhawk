@@ -101,6 +101,7 @@ def load(path, overrides=None):
         if side not in raw:
             raise ConfigError(f"Missing '{side}:' section in {path}.")
     cfg = {
+        "path": os.path.abspath(path),
         "name": str(raw.get("name") or os.path.splitext(os.path.basename(path))[0]),
         "old": _check_side("old", dict(raw["old"]), base),
         "new": _check_side("new", dict(raw["new"]), base),

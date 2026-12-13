@@ -387,7 +387,7 @@ def compare(cfg, dry_run=False):
     scale, mask = int(opts["numeric_scale"]), bool(opts["mask"])
     log = []
     old, new = Side("old", cfg["old"], log), Side("new", cfg["new"], log)
-    res = Result(tool="parityhawk", version=__version__, name=cfg["name"],
+    res = Result(tool="parityhawk", version=__version__, name=cfg["name"], pair_file=cfg.get("path"),
                  started=_dt.datetime.now().isoformat(timespec="seconds"),
                  old={"source": old.describe()}, new={"source": new.describe()},
                  key=cfg["key"], warnings=[], options={k: opts[k] for k in sorted(opts)})
@@ -525,6 +525,13 @@ def compare(cfg, dry_run=False):
     return res
 
 
+def _approval(approvals, col, pattern):
+    for a in approvals or []:
+        if a.get("pattern") == pattern and str(a.get("column", "*")).lower() in ("*", col.lower()):
+            return a
+    return None
+
+
 def _accepted(cfg, col, pattern):
     if pattern == "within_tolerance":
         return True
@@ -612,10 +619,22 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
     for col in issues["missing_in_new"]:
         add(col, "column_missing", "(whole column)", "present", "missing")
 
+    from .plugins import pro
+    p = pro()
+    approvals = []
+    if p is not None and hasattr(p, "approvals"):
+        try:
+            approvals = p.approvals(cfg) or []
+        except Exception as e:
+            res["warnings"].append(f"Approvals could not be read: {e}")
+
     out, unexplained, open_items = [], False, False
     for (col, pattern), g in sorted(groups.items(), key=lambda x: -x[1]["rows"]):
         title, meaning, cause, explained = PATTERNS[pattern]
         acc = _accepted(cfg, col, pattern)
+        appr = None if acc else _approval(approvals, col, pattern)
+        if appr:
+            acc = True
         if not acc:
             open_items = True
             if not explained:
@@ -623,9 +642,12 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
         detail = ""
         if g["details"] and pattern in ("timezone_shift",):
             detail = max(g["details"], key=g["details"].get)
-        out.append({"column": col, "pattern": pattern, "title": title, "meaning": meaning,
-                    "cause": cause, "explained": explained, "accepted": acc, "rows": g["rows"],
-                    "detail": detail, "examples": g["examples"]})
+        item = {"column": col, "pattern": pattern, "title": title, "meaning": meaning,
+                "cause": cause, "explained": explained, "accepted": acc, "rows": g["rows"],
+                "detail": detail, "examples": g["examples"]}
+        if appr:
+            item["approval"] = {k: appr.get(k) for k in ("by", "at", "reason", "ticket")}
+        out.append(item)
 
     res["differences"] = {"rows_different": rows_diff, "missing_in_new": missing,
                           "extra_in_new": extra, "duplicate_keys": dups, "null_keys": nullk}
@@ -653,8 +675,6 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
         txt += " Based on a sample of the differing rows (very many rows differ)."
     res["verdict"], res["verdict_text"] = v, txt
 
-    from .plugins import pro
-    p = pro()
     if p is not None:
         try:
             res["hints"] = p.hints(res, plan, io, inew, groups, mask, index(base[0]), index(base[1]))

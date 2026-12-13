@@ -40,6 +40,8 @@ def text_summary(res):
     out.append(f"Rows with differences: {_n(d['rows_different'])}")
     for g in res["groups"]:
         flag = "accepted" if g["accepted"] else ("explained" if g["explained"] else "INVESTIGATE")
+        if g.get("approval"):
+            flag = f"approved by {g['approval'].get('by')}"
         col = "" if g["column"] == "(row)" else f"{g['column']}: "
         extra = f" ({g['detail']})" if g["detail"] else ""
         out.append(f"  • {_rows(g['rows'])}  {col}{g['title']}{extra}  [{flag}]")
@@ -123,6 +125,10 @@ def html_report(res):
         p.append(f"<div class='group'><strong>{_e(_rows(g['rows']))} · {col}{_e(g['title'])}{extra}</strong>{tag}")
         p.append(f"<p>What it is: {_e(g['meaning'])}.<br>Likely cause: {_e(g['cause'])}<br>"
                  f"Pattern name (for accept:): <code>{_e(g['pattern'])}</code></p>")
+        if g.get("approval"):
+            a = g["approval"]
+            tk = f" (ticket {a.get('ticket')})" if a.get("ticket") else ""
+            p.append(f"<p><b>Approved by {_e(a.get('by'))} on {_e(a.get('at'))}{_e(tk)}:</b> {_e(a.get('reason'))}</p>")
         if g["examples"]:
             p.append("<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>")
             for ex in g["examples"]:
