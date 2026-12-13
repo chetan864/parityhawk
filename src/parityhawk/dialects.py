@@ -107,6 +107,11 @@ class Dialect:
     def connect(self, cfg):
         raise NotImplementedError
 
+    def encrypted(self, conn):
+        """True = encrypted network link (TLS), False = plain network link,
+        None = no network involved (a local file) or it can't be told."""
+        return None
+
 
 class DuckDB(Dialect):
     name = "duckdb"
@@ -212,6 +217,12 @@ class Postgres(Dialect):
         conn.read_only = True
         return conn
 
+    def encrypted(self, conn):
+        host = conn.info.host or ""
+        if host.startswith("/"):
+            return None  # local Unix socket, no network
+        return bool(conn.pgconn.ssl_in_use)
+
 
 class Snowflake(Dialect):
     name = "snowflake"
@@ -239,6 +250,9 @@ class Snowflake(Dialect):
         _need("snowflake.connector", "snowflake")
         import snowflake.connector
         return snowflake.connector.connect(**cfg["connect"])
+
+    def encrypted(self, conn):
+        return True  # Snowflake only accepts HTTPS (TLS 1.2+)
 
 
 class Oracle(Dialect):
@@ -285,6 +299,17 @@ class Oracle(Dialect):
         cur = conn.cursor()
         cur.execute("SET TRANSACTION READ ONLY")
         return conn
+
+    def encrypted(self, conn):
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT SYS_CONTEXT('USERENV', 'NETWORK_PROTOCOL') FROM dual")
+            proto = (cur.fetchone()[0] or "").lower()
+        except Exception:
+            return None
+        if proto in ("beq", "ipc", ""):
+            return None
+        return proto == "tcps"
 
 
 DIALECTS = {

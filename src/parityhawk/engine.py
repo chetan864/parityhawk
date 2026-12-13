@@ -165,6 +165,12 @@ def _jsonable(v):
     return v
 
 
+_TLS_HINT = {
+    "postgres": "add  sslmode: verify-full  (and sslrootcert:) under connect:",
+    "oracle": "connect with a TCPS dsn, e.g. tcps://host:2484/service",
+}
+
+
 # ---------------------------------------------------------------- sides
 
 class Side:
@@ -410,6 +416,17 @@ def compare(cfg, dry_run=False):
                 res["warnings"].append(
                     f"{s.d.name} support is in preview: written to spec, not yet tested on a live "
                     f"{s.d.name} server. Please report any SQL errors.")
+            enc = s.d.encrypted(s.conn)
+            res[s.label]["encrypted"] = enc
+            if enc is False:
+                msg = (f"The connection to {s.label} ({s.d.name}) is not encrypted, so data crosses the "
+                       f"network in plain text. Turn on TLS: {_TLS_HINT.get(s.d.name, 'see the guide')}.")
+                if opts.get("require_encryption"):
+                    raise CompareError(msg + " (require_encryption is on, so ParityHawk stopped.)")
+                res["warnings"].append(msg)
+            elif enc is None and opts.get("require_encryption") and s.d.name in ("postgres", "oracle"):
+                raise CompareError(f"Could not confirm that the connection to {s.label} is encrypted, "
+                                   f"and require_encryption is on.")
             try:
                 s.learn_columns()
             except Exception as e:

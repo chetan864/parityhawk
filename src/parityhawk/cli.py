@@ -13,7 +13,7 @@ from .dialects import MissingDriver
 from .engine import CompareError, compare
 from .explain import PATTERNS
 from . import notify, plugins
-from .report import EXIT, text_summary, write
+from .report import EXIT, private_dir, private_open, text_summary, write
 
 TEMPLATE = """\
 # ParityHawk pair file: what to compare.
@@ -55,6 +55,7 @@ key: order_id             # column(s) that identify one row; a list for several
 # options:
 #   sample: 20                          # examples kept per difference type
 #   mask: true                          # hide text values in reports
+#   require_encryption: true            # stop if a database connection is not TLS-encrypted
 """
 
 
@@ -135,10 +136,10 @@ def cmd_run_all(args):
         if RANK[v] > RANK[worst]:
             worst = v
     counts = {k: sum(1 for r in rows if r["verdict"] == k) for k in RANK}
-    os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, "summary.json"), "w", encoding="utf-8") as fh:
+    private_dir(out)
+    with private_open(os.path.join(out, "summary.json")) as fh:
         json.dump({"counts": counts, "pairs": rows}, fh, indent=2)
-    with open(os.path.join(out, "summary.html"), "w", encoding="utf-8") as fh:
+    with private_open(os.path.join(out, "summary.html")) as fh:
         fh.write(_summary_html(rows, counts))
     print(f"\n{len(rows)} pairs:  ✅ {counts['MATCH']} match   🟡 {counts['EXPLAINED']} explained   "
           f"❌ {counts['MISMATCH']} mismatch   ⚠ {counts['ERROR']} error")

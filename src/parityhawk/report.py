@@ -167,14 +167,30 @@ def html_report(res):
     return "\n".join(p)
 
 
+def private_dir(path):
+    """Create an output folder that only the current user can open (Linux/macOS)."""
+    os.makedirs(path, mode=0o700, exist_ok=True)
+
+
+def private_open(path):
+    """Open a file for writing that only the current user can read (Linux/macOS).
+    On Windows, files inherit the folder's permissions: keep reports in your own folder."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return os.fdopen(fd, "w", encoding="utf-8")
+
+
 def write(res, out_dir):
-    os.makedirs(out_dir, exist_ok=True)
+    private_dir(out_dir)
     hp = os.path.join(out_dir, "report.html")
     jp = os.path.join(out_dir, "result.json")
-    with open(hp, "w", encoding="utf-8") as f:
+    with private_open(hp) as f:
         f.write(html_report(res))
     data = {k: v for k, v in res.items() if k != "queries"}
     data["exit_code"] = EXIT[res["verdict"]]
-    with open(jp, "w", encoding="utf-8") as f:
+    with private_open(jp) as f:
         json.dump(data, f, indent=2, default=str)
     return hp, jp

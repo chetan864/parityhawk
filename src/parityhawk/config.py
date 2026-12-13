@@ -21,6 +21,7 @@ DEFAULT_OPTIONS = {
     "mask": True,             # hide text values in reports
     "check_duplicates": True,
     "timestamp_precision": 0,  # 0 = seconds, 3 = milliseconds, 6 = microseconds
+    "require_encryption": False,  # stop if a network connection is not encrypted (TLS)
 }
 
 ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
