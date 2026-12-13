@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parityhawk"
+version = "0.1.0"
+description = "Prove your data migration gives the same answers: compare old vs new tables, explain every difference in plain English, offline."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Chetan" }]
+keywords = ["data migration", "data validation", "reconciliation", "data diff", "parity", "etl", "dbt", "snowflake", "oracle", "informatica"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Database",
+  "Intended Audience :: Developers",
+]
+dependencies = ["PyYAML>=5.4", "duckdb>=0.9"]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1"]
+snowflake = ["snowflake-connector-python>=3.0"]
+oracle = ["oracledb>=1.4"]
+all = ["psycopg[binary]>=3.1", "snowflake-connector-python>=3.0", "oracledb>=1.4"]
+
+[project.scripts]
+parityhawk = "parityhawk.cli:main"
+
+[project.urls]
+Homepage = "https://chetan864.github.io/parityhawk/"
+Source = "https://github.com/chetan864/parityhawk"
+Guide = "https://chetan864.github.io/parityhawk/guide.html"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,130 @@
+# ParityHawk
+
+**The detective for data migrations.**
+
+A bank moves its warehouse to a new platform. Everything looks fine until month-end, when balances are off by a few cents on thousands of accounts and nobody knows why.
+ParityHawk compares the old and new tables, finds every row that differs, and tells you *why* in plain English: *"the old system rounded at every step"*, *"CHAR padding"*, *"time-zone shift of +5:30"*.
+It runs offline. Your data never leaves your databases.
+
+```
+pip install parityhawk
+parityhawk demo
+```
+
+📘 **[User guide](https://chetan864.github.io/parityhawk/guide.html)** · 🌐 **[Website](https://chetan864.github.io/parityhawk/)** · 🧾 **[Sample report](https://chetan864.github.io/parityhawk/sample-report.html)**
+
+---
+
+## What you get
+
+```
+Rows: 1,204,331 vs 1,204,331  ✅
+Rows with differences: 4,812
+  • 4,790 rows  amount: Rounding  [explained]
+      e.g. key 45: old 21.65  →  new 21.66
+  • 22 rows  region: CHAR padding  [explained]
+      e.g. key 50: old 'NY··'  →  new 'NY'
+
+Verdict: 🟡 EXPLAINED  Differences found, and every one has a known cause.
+```
+
+(Text values are masked in real reports by default; shown unmasked here.)
+
+Plus `report.html` to share and `result.json` plus an exit code for CI and Airflow.
+
+## How it works
+
+```
+ INPUTS                       PROCESS (on your machine)                 OUTPUTS
+┌──────────────┐     ┌─────────────────────────────────────┐     ┌──────────────────┐
+│ pair.yml     │────▶│ 1. Connect read-only                │     │ Screen summary   │
+│ (what to     │     │ 2. Learn columns and types          │     │ report.html      │
+│  compare)    │     │ 3. Totals, inside each database     │────▶│ result.json      │
+├──────────────┤     │ 4. Find differing rows (drill-down) │     │ Exit code 0/1/2  │
+│ OLD table    │────▶│ 5. Explain each difference          │     │                  │
+│ NEW table    │────▶│ 6. Verdict                          │     │                  │
+└──────────────┘     └─────────────────────────────────────┘     └──────────────────┘
+```
+
+* **Read-only.** ParityHawk only runs `SELECT`. Connections are opened read-only where the database allows it.
+* **Big tables.** Each database returns one fingerprint per group of keys. Only groups that differ are drilled into, so TB tables do not get copied.
+* **Private.** Only totals, fingerprints and the differing rows reach your machine. Text values are masked in reports by default.
+
+## Your first real comparison
+
+```
+parityhawk init pair.yml          # writes a commented starter file
+parityhawk compare pair.yml       # compare
+parityhawk compare pair.yml --dry-run   # show the queries first, run nothing heavy
+```
+
+Many tables, every night:
+
+```
+parityhawk run-all pairs --out reports                 # one report per table + summary.html
+parityhawk run-all pairs --notify https://hooks.slack.com/...   # optional alert: verdict and counts only
+```
+
+Ready-made Airflow, GitHub Actions, Windows Task Scheduler and cron files are in [examples/](examples/).
+
+A minimal `pair.yml`:
+
+```yaml
+name: sales_fact
+old:
+  type: oracle
+  connect: {user: "${ORA_USER}", password: "${ORA_PASSWORD}", dsn: "legacy-host:1521/ORCL"}
+  table: SALES.SALES_FACT
+  where: business_date = DATE '2026-12-01'
+new:
+  type: snowflake
+  connect: {account: "${SF_ACCOUNT}", user: "${SF_USER}", password: "${SF_PASSWORD}",
+            warehouse: COMPUTE_WH, database: ANALYTICS, schema: MARTS}
+  table: FCT_SALES
+  where: business_date = '2026-12-01'
+key: order_id
+```
+
+Passwords are never written in the file: `${NAME}` is read from the environment variable `NAME`.
+
+## Supported sources
+
+| Source | Install | Status |
+|---|---|---|
+| CSV, Parquet, JSON files | included | ✅ tested |
+| DuckDB | included | ✅ tested |
+| SQLite | included | ✅ tested |
+| PostgreSQL | `pip install "parityhawk[postgres]"` | ✅ tested |
+| Snowflake | `pip install "parityhawk[snowflake]"` | 🧪 preview (not yet tested on a live account) |
+| Oracle (12c+) | `pip install "parityhawk[oracle]"` | 🧪 preview (not yet tested on a live database) |
+
+Any source can be compared with any other, for example Oracle → Snowflake or CSV extract → Postgres.
+
+## Differences it explains
+
+Rounding · floating-point drift · CHAR padding · extra spaces · Unicode form · upper/lower case · NULL vs empty text · number written differently (`'007'` vs `7`) · data type change · time-zone shift · date cut-off · missing/extra rows · duplicate keys · NULL keys · missing columns.
+
+Edge cases such as TIMESTAMPTZ (compared in UTC), fractions of a second, JSON/binary columns and empty tables are covered in the [guide](https://chetan864.github.io/parityhawk/guide.html#edge).
+Run `parityhawk patterns` for the full list.
+
+## Verdicts and exit codes
+
+| Verdict | Meaning | Exit code |
+|---|---|---|
+| ✅ MATCH | Same answers (or every difference accepted) | 0 |
+| ❌ MISMATCH | Some differences have no known cause | 1 |
+| 🟡 EXPLAINED | Every difference has a known cause, but you have not accepted them yet | 2 |
+| Error | Bad config, connection failed, … | 3 |
+
+## Plans
+
+| Plan | Who | Price |
+|---|---|---|
+| **Free** (this repo, MIT) | Engineers | $0 |
+| **Pro** (coming): offline progress dashboard, Ask box, run history, root-cause hints | One engineer or small team | $499 one-time |
+| **Team** (coming): accept with approver and an auditor-ready sign-off report | Migration teams (up to 10) | $2,490 / year |
+| **Enterprise** (coming): unlimited users, PowerCenter/Autosys import, priority support | Banks and consultancies | $9,900 / year |
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Contact: chetan.vs9202@gmail.com

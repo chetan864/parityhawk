@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 (2026-12)
+First release (free core).
+- Compare any two of: CSV/Parquet/JSON files, DuckDB, SQLite, PostgreSQL; Snowflake and Oracle in preview.
+- Level 1 totals inside each database; drill-down fingerprints for big tables.
+- Plain-English explanations for 18 difference patterns, including Unicode form and NULL keys.
+- Edge cases: TIMESTAMPTZ compared in UTC, `timestamp_precision` (0/3/6), JSON/array/binary columns skipped,
+  declared types used for empty tables, clear error for columns that differ only by case.
+- `run-all`: compare every pair file in a folder, with summary.html / summary.json.
+- Optional webhook alerts (`--notify`, `PARITYHAWK_WEBHOOK`): verdict and counts only.
+- Add-on hook: when ParityHawk Pro is installed and licensed, runs are recorded and root-cause hints appear.
+- Examples: Airflow DAG, GitHub Actions, Windows Task Scheduler, cron. CI and token-free PyPI publishing workflows.
+- Verdicts MATCH / EXPLAINED / MISMATCH with exit codes for CI.
+- report.html (offline, no scripts), result.json, masking on by default.
+- `parityhawk demo`, `init`, `patterns`, `--dry-run`, `--show-sql`.
