@@ -121,9 +121,11 @@ Run `parityhawk patterns` for the full list.
 | Plan | Who | Price |
 |---|---|---|
 | **Free** (this repo, MIT) | Engineers | $0 |
-| **Pro** (coming): offline progress dashboard, Ask box, run history, root-cause hints | One engineer or small team | $499 one-time |
-| **Team** (coming): accept with approver and an auditor-ready sign-off report | Migration teams (up to 10) | $2,490 / year |
-| **Enterprise** (coming): unlimited users, PowerCenter/Autosys import, priority support | Banks and consultancies | $9,900 / year |
+| **Pro**: offline progress dashboard, Ask box, run history, root-cause hints | 1 person | $499 one-time |
+| **Team**: approvals with approver, reason and ticket; auditor sign-off pack | Up to 10 people | $2,490 / year |
+| **Enterprise**: PowerCenter/Autosys/CSV import, unlimited users, priority support | One organisation | $9,900 / year |
+
+Buy at [chetan864.github.io/parityhawk](https://chetan864.github.io/parityhawk/#plans). Checkout by Paddle (Merchant of Record); 30-day refunds.
 
 ## Licence
 
