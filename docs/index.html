@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParityHawk: prove your data migration gives the same answers</title>
+<meta name="description" content="ParityHawk compares old and new tables after a data migration, finds every row that differs and explains why in plain English. Offline, read-only, free core.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='11' height='20' rx='2' fill='%23102236'/%3E%3Crect x='18' y='6' width='11' height='20' rx='2' fill='%23102236'/%3E%3Cpath d='M9 16l5 5 10-12' stroke='%230b7a55' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="11" height="20" rx="2" fill="#102236"/><rect x="18" y="6" width="11" height="20" rx="2" fill="#102236"/><path d="M9 16l5 5 10-12" stroke="#0b7a55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      ParityHawk
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#demo">Demo</a>
+      <a href="#plans">Plans</a>
+      <a href="guide.html">User guide</a>
+      <a href="sample-report.html">Sample report</a>
+      <a href="https://github.com/chetan864/parityhawk">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Your migration moved the data. Now prove it still gives the same answers.</h1>
+      <p class="lede">ParityHawk compares your old and new tables, finds every row that differs, and tells you why in plain English: rounding, padding, time zones, dropped rows. It runs on your machine, and your data never leaves your databases.</p>
+      <div class="install">
+        <pre><code>pip install parityhawk
+parityhawk demo</code></pre>
+        <a class="btn primary" href="guide.html#first-run">Start in 5 minutes</a>
+      </div>
+    </div>
+
+    <figure class="sheet" aria-label="Example: old and new rows side by side with the reason for each difference">
+      <p class="cap"><span>Oracle <b>SALES_FACT</b> vs Snowflake <b>fct_sales</b></span><span>business_date 2026-12-01</span></p>
+      <div style="overflow-x:auto">
+      <table class="recon">
+        <thead><tr><th>order_id</th><th>old</th><th class="split">new</th><th>ParityHawk says</th></tr></thead>
+        <tbody>
+          <tr><td>45</td><td class="d">21.65</td><td class="split d">21.66</td><td class="note">Rounding: old rounds every line</td></tr>
+          <tr><td>50</td><td class="d">'NY··'</td><td class="split d">'NY'</td><td class="note">CHAR padding</td></tr>
+          <tr><td>311</td><td class="d">05:11</td><td class="split d">10:41</td><td class="note">Time-zone shift +5:30</td></tr>
+          <tr><td>777</td><td class="x">92.49</td><td class="split x">117.49</td><td class="note bad">No known cause: investigate</td></tr>
+          <tr><td>1002</td><td>75.74</td><td class="split">75.74</td><td class="note ok"><span class="tick">✓</span> same</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="verdict-strip"><b>4,812 rows differ.</b> 4,811 have a known cause. 1 needs a person to look at it.</div>
+    </figure>
+  </div>
+</div>
+
+<section id="story">
+  <div class="wrap">
+    <h2>The 20-second story</h2>
+    <p class="story">A bank moves its money system to a new platform. Everything looks fine, until month-end, when balances are off by a few cents on 50,000 accounts and nobody knows why. ParityHawk is <strong>the detective for data migrations</strong>: it finds the difference in minutes and says <em>"the old system rounded at every step; the new one rounds once."</em></p>
+  </div>
+</section>
+
+<section id="before-after">
+  <div class="wrap">
+    <h2>Before and after</h2>
+    <div class="ba">
+      <div>
+        <span class="label">Before: a spreadsheet of red rows</span>
+        <div class="before" aria-label="A long list of rows that do not match">
+          <div class="rows">
+            <span>45 · amount 21.65 ≠ 21.66</span><span>50 · region 'NY  ' ≠ 'NY'</span><span>90 · amount 38.30 ≠ 38.31</span>
+            <span>100 · region 'NY  ' ≠ 'NY'</span><span>135 · amount 54.95 ≠ 54.96</span><span>150 · region 'NY  ' ≠ 'NY'</span>
+            <span>180 · amount 71.60 ≠ 71.61</span><span>200 · region 'NY  ' ≠ 'NY'</span><span>203 · name 'customer 203' ≠ 'CUSTOMER 203'</span>
+            <span>225 · amount 88.25 ≠ 88.26</span><span>250 · region 'NY  ' ≠ 'NY'</span><span>257 · note NULL ≠ ''</span>
+            <span>270 · amount 104.90 ≠ 104.91</span><span>300 · region 'NY  ' ≠ 'NY'</span><span>311 · ts 05:11 ≠ 10:41</span>
+            <span>… 4,797 more rows</span>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:10px">Weeks of hand-written SQL, and still no answer to "is it safe to switch off the old system?"</p>
+      </div>
+      <div class="after">
+        <span class="label">After: one page of reasons</span>
+        <div class="big">4,790 rows: rounding. 22 rows: CHAR padding.</div>
+        <p>Every difference grouped by cause, with examples, in a report you can hand to your manager and your auditor. Accept the safe ones, and investigate the one that matters.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2>Why this matters now</h2>
+    <div class="stats">
+      <div class="stat"><strong>83%</strong><p>of data migration projects fail or overrun their budget and schedule (Gartner).</p><a href="https://www.experian.co.uk/blogs/latest-thinking/data-quality/what-is-data-migration/">Source</a></div>
+      <div class="stat"><strong>41%</strong><p>average schedule slip, and most of it happens in post-migration validation, the part ParityHawk speeds up.</p><a href="https://azbigmedia.com/business/data-migration-cost-in-2026-what-you%27re-actually-paying-for/">Source</a></div>
+      <div class="stat"><strong>Mar 2027</strong><p>Paid extended support for Informatica PowerCenter 10.5 ends. Standard support already ended on 31 March 2026, so thousands of teams must migrate and prove the numbers match.</p><a href="https://www.ksolves.com/blog/big-data/powercenter-end-of-support-what-has-changed-and-your-five-options">Source</a></div>
+    </div>
+    <p class="muted" style="margin-top:18px">One wrong cent across a million accounts is a regulator letter. Proving parity is what lets you switch the old system off.</p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="flow">
+      <div class="box">
+        <h3>Inputs</h3>
+        <ul>
+          <li><b>pair.yml</b>: what to compare</li>
+          <li><b>Old table</b>: Oracle, Postgres, a file…</li>
+          <li><b>New table</b>: Snowflake, DuckDB, Postgres…</li>
+          <li>Passwords from environment variables</li>
+        </ul>
+      </div>
+      <div class="arrow" aria-hidden="true">➜</div>
+      <div class="box process">
+        <h3>Process, on your machine</h3>
+        <ol>
+          <li>Connect <b>read-only</b></li>
+          <li>Learn columns and types</li>
+          <li><b>Totals</b>: counts and sums, calculated inside each database</li>
+          <li><b>Drill-down</b>: fingerprints per group of keys; only groups that differ are opened</li>
+          <li><b>Explain</b> each difference</li>
+          <li><b>Verdict</b></li>
+        </ol>
+      </div>
+      <div class="arrow" aria-hidden="true">➜</div>
+      <div class="box">
+        <h3>Outputs</h3>
+        <ul>
+          <li>Plain-English screen summary</li>
+          <li><b>report.html</b> to share</li>
+          <li><b>result.json</b> for tools</li>
+          <li>Exit code 0 / 1 / 2 for CI and Airflow</li>
+        </ul>
+      </div>
+    </div>
+    <div class="safe"><b>Your data stays where it is.</b> ParityHawk only runs SELECT. Only totals, fingerprints and the rows that differ reach your machine, and text values are masked in reports by default. There is no server and no account, and nothing is sent to the internet.</div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>30-second demo</h2>
+    <p class="muted">This is the real output of <code>parityhawk demo</code>: a legacy SQLite table and a modern DuckDB table with every kind of difference planted in them.</p>
+    <div class="term" id="term" role="img" aria-label="Terminal running parityhawk demo"></div>
+    <p style="margin-top:12px"><a href="sample-report.html">Open the report from this run</a></p>
+  </div>
+</section>
+
+<section id="explains">
+  <div class="wrap">
+    <h2>What it explains</h2>
+    <div class="chips">
+      <span class="chip">Rounding</span><span class="chip">Floating-point drift</span><span class="chip">CHAR padding</span>
+      <span class="chip">Extra spaces</span><span class="chip">Upper/lower case</span><span class="chip">Unicode form</span><span class="chip">NULL vs empty text</span>
+      <span class="chip">'007' vs 7</span><span class="chip">Data type change</span><span class="chip">Time-zone shift</span>
+      <span class="chip">Date cut-off</span><span class="chip bad">Missing rows</span><span class="chip bad">Extra rows</span>
+      <span class="chip bad">Duplicate keys</span><span class="chip bad">NULL keys</span><span class="chip bad">Missing columns</span><span class="chip bad">Unknown value change</span>
+    </div>
+    <p class="muted" style="margin-top:14px">Green-edged causes are usually harmless once a person reviews them. Red-edged ones always need investigating. <a href="guide.html#patterns">See every pattern with an example</a></p>
+  </div>
+</section>
+
+<section id="who">
+  <div class="wrap">
+    <h2>Who uses it</h2>
+    <div class="cols">
+      <div class="card"><h3>Data engineers</h3><p>Check each converted job in minutes instead of writing comparison SQL by hand. It's free and open source.</p></div>
+      <div class="card"><h3>Migration leads</h3><p>See which tables are proven and which still differ, and why, before every cut-over.</p></div>
+      <div class="card"><h3>Platform teams</h3><p>Run every table each night with <code>parityhawk run-all</code> from Airflow, cron or CI, and get a Slack alert only when something needs a person.</p></div>
+      <div class="card"><h3>Risk and audit</h3><p>Get evidence of what was compared, what differed, and who accepted each difference.</p></div>
+    </div>
+    <p style="margin-top:16px"><a href="guide.html#use-cases">13 use cases with copy-paste examples</a>: PowerCenter to dbt, Oracle to Snowflake, Teradata to Databricks, Autosys to Airflow, 30-day parallel runs and more.</p>
+  </div>
+</section>
+
+<section id="plans">
+  <div class="wrap">
+    <h2>Plans</h2>
+    <div class="plans">
+      <div class="plan free"><b>Free</b><div class="price">$0</div><span class="muted">Open source (MIT)</span>
+        <ul><li>Compare any two sources</li><li>Totals and drill-down</li><li>Plain-English explanations</li><li>report.html, result.json, CI exit codes</li></ul></div>
+      <div class="plan"><b>Pro</b><div class="price">$499 <small>one-time</small></div><span class="soon">Coming soon</span>
+        <ul><li>Everything in Free</li><li>Offline progress dashboard: "212 of 300 proven"</li><li>Root-cause hints, e.g. "92% of missing rows have status = CANCELLED"</li><li>Ask box and run history</li></ul></div>
+      <div class="plan"><b>Team</b><div class="price">$2,490 <small>/ year</small></div><span class="soon">Coming soon</span>
+        <ul><li>Everything in Pro, up to 10 users</li><li>Accept differences with reason and approver</li><li>Auditor-ready sign-off report</li></ul></div>
+      <div class="plan"><b>Enterprise</b><div class="price">$9,900 <small>/ year</small></div><span class="soon">Coming soon</span>
+        <ul><li>Everything in Team, unlimited users</li><li>Import PowerCenter and Autosys job lists</li><li>Priority support</li></ul></div>
+    </div>
+    <p class="muted" style="margin-top:14px">Interested in Pro, Team or Enterprise, or want to run a pilot? Email <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>ParityHawk 0.1.0 · MIT licence</span>
+    <span><a href="guide.html">User guide</a> · <a href="guide.html#faq">FAQ</a> · <a href="guide.html#security">Security</a> · <a href="https://github.com/chetan864/parityhawk">GitHub</a> · <a href="https://pypi.org/project/parityhawk/">PyPI</a></span>
+  </div>
+</footer>
+<script src="replay.js"></script>
+</body>
+</html>

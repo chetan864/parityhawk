@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParityHawk user guide</title>
+<meta name="description" content="Everything about ParityHawk: install, first run, how it works, security, pair file, difference patterns, big tables, 13 use cases, runbooks, glossary and FAQ.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='11' height='20' rx='2' fill='%23102236'/%3E%3Crect x='18' y='6' width='11' height='20' rx='2' fill='%23102236'/%3E%3Cpath d='M9 16l5 5 10-12' stroke='%230b7a55' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="11" height="20" rx="2" fill="#102236"/><rect x="18" y="6" width="11" height="20" rx="2" fill="#102236"/><path d="M9 16l5 5 10-12" stroke="#0b7a55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      ParityHawk
+    </a>
+    <nav aria-label="Main">
+      <a href="./">Home</a>
+      <a href="#first-run">First run</a>
+      <a href="#use-cases">Use cases</a>
+      <a href="#runbooks">Runbooks</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/chetan864/parityhawk">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap guide">
+<nav class="toc" aria-label="Contents">
+  <details open>
+    <summary>Contents</summary>
+    <ol>
+      <li><a href="#start">Start here</a></li>
+      <li><a href="#w">What, why, who, where, when, how</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#first-run">First run in 5 minutes</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#security">Security and data handling</a></li>
+      <li><a href="#pair">The pair file, setting by setting</a></li>
+      <li><a href="#results">Reading the results</a></li>
+      <li><a href="#patterns">Every difference pattern</a></li>
+      <li><a href="#big">Big tables (TB scale)</a></li>
+      <li><a href="#edge">Edge cases, and how they're handled</a></li>
+      <li><a href="#auto">Automations</a></li>
+      <li><a href="#use-cases">13 use cases</a></li>
+      <li><a href="#runbooks">10 runbooks</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#plans">Plans and licences</a></li>
+      <li><a href="#limits">Known limits in 0.1</a></li>
+    </ol>
+  </details>
+</nav>
+
+<article class="doc">
+<h1>ParityHawk user guide</h1>
+<p class="muted">For ParityHawk 0.1.0. Everything you need, step by step, with examples you can copy.</p>
+
+<!-- ============================================================ -->
+<h2 id="start">1. Start here</h2>
+<p><b>ParityHawk is the detective for data migrations.</b> When you move a table from an old system to a new one (say Oracle to Snowflake, or a PowerCenter job to a dbt model), ParityHawk checks that the new table gives the same answers as the old one. When rows differ, it tells you <i>why</i> in plain English.</p>
+<p>In one picture:</p>
+<pre><code> pair.yml + OLD table + NEW table  ──▶  ParityHawk  ──▶  "4,790 rows: rounding. 22 rows: CHAR padding. 1 row: investigate."</code></pre>
+<div class="callout ok"><b>Promise:</b> ParityHawk only reads. It never changes your data, never sends anything to the internet (unless you turn on an optional alert, which carries counts only), and needs no account or server.</div>
+
+<!-- ============================================================ -->
+<h2 id="w">2. What, why, who, where, when, which, how</h2>
+<div class="tbl"><table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td><b>What</b></td><td>An offline tool that checks that a migrated table gives the same answers as the old one, explains every difference in plain English, and (in the coming Team plan) produces auditor-ready sign-off evidence.</td></tr>
+<tr><td><b>Why</b></td><td>You cannot switch off an old system until you <i>prove</i> the new numbers match. Today that means hand-written SQL and spreadsheets. Free tools are tied to one vendor, don't explain why rows differ, and don't produce sign-off evidence.</td></tr>
+<tr><td><b>Who uses it</b></td><td>Data engineers doing the migration.</td></tr>
+<tr><td><b>Who buys it</b></td><td>Migration leads and managers at banks and insurers, and consulting firms running migrations.</td></tr>
+<tr><td><b>Where it runs</b></td><td>On a laptop for trials. For real use, on an Airflow worker or VM inside your network, close to the data. There is no server, and data stays in your databases.</td></tr>
+<tr><td><b>When you use it</b></td><td>After each converted job, before every cut-over, and every day during a parallel run.</td></tr>
+<tr><td><b>Which databases</b></td><td>CSV/Parquet/JSON files, DuckDB, SQLite and PostgreSQL (tested). Snowflake and Oracle are in preview. Any source can be compared with any other.</td></tr>
+<tr><td><b>How it works</b></td><td>Settings file → read-only connect → totals → drill-down fingerprints → explain → verdict → report. See <a href="#how">How it works</a>.</td></tr>
+<tr><td><b>How much</b></td><td>The core is free (MIT). Pro, Team and Enterprise add progress tracking and sign-off. See <a href="#plans">Plans</a>.</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="install">3. Install</h2>
+<p>You need Python 3.9 or newer. Check with <code>python --version</code> (Windows: <code>py --version</code>).</p>
+<h3>Windows (Command Prompt)</h3>
+<pre><code>py -m pip install parityhawk
+parityhawk --version</code></pre>
+<h3>Mac / Linux</h3>
+<pre><code>python3 -m pip install parityhawk
+parityhawk --version</code></pre>
+<p>You should see <code>parityhawk 0.1.0</code>.</p>
+<h3>Add database drivers you need</h3>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Command</th></tr>
+<tr><td>Files, DuckDB, SQLite</td><td>Included, nothing to add</td></tr>
+<tr><td>PostgreSQL</td><td><code>pip install "parityhawk[postgres]"</code></td></tr>
+<tr><td>Snowflake</td><td><code>pip install "parityhawk[snowflake]"</code></td></tr>
+<tr><td>Oracle</td><td><code>pip install "parityhawk[oracle]"</code></td></tr>
+<tr><td>All of them</td><td><code>pip install "parityhawk[all]"</code></td></tr>
+</table></div>
+<p class="muted">If Windows says <code>'parityhawk' is not recognized</code>, use <code>py -m parityhawk</code> instead of <code>parityhawk</code>. It works the same way.</p>
+
+<!-- ============================================================ -->
+<h2 id="first-run">4. First run in 5 minutes</h2>
+<p>The demo builds a "legacy" table (SQLite) and a "modern" table (DuckDB) with every kind of difference planted in them, then compares them.</p>
+<pre><code>parityhawk demo</code></pre>
+<p>What you'll see (shortened):</p>
+<pre><code>Rows: 2,000 vs 2,000  ✅
+Rows with differences: 115
+  • 44 rows  amount: Rounding  [explained]
+      e.g. key 45: old 21.65  →  new 21.66
+  • 40 rows  region: CHAR padding  [explained]
+  • 10 rows  cust_name: Upper/lower case  [explained]
+  • 8 rows  note: NULL vs empty text  [explained]
+  • 7 rows  order_ts: Time-zone shift (new is +5:30 vs old)  [explained]
+  • 5 rows  product_code: Number written differently  [explained]
+  • 2 rows  Row missing in new  [INVESTIGATE]
+  • 2 rows  Extra row in new  [INVESTIGATE]
+  • 1 row  amount: Different value  [INVESTIGATE]
+
+Verdict: ❌ MISMATCH  Some differences have no known cause. Investigate before sign-off.
+
+Report: ...\parityhawk-demo\parityhawk-report\report.html</code></pre>
+<p><b>Next:</b></p>
+<ol>
+<li>Open <code>parityhawk-demo\parityhawk-report\report.html</code> in your browser. (Here's <a href="sample-report.html">the same report online</a>.)</li>
+<li>Open <code>parityhawk-demo\pair.yml</code> in Notepad. Remove the <code>#</code> in front of the three <code>accept:</code> lines, save, and run <code>parityhawk compare parityhawk-demo\pair.yml</code>. Padding and rounding now show as <b>accepted</b>.</li>
+<li>Now try it on your own tables: <a href="#rb-oracle-snowflake">Runbook 2</a>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="how">5. How it works</h2>
+<pre><code> INPUTS                       PROCESS (on your machine)                 OUTPUTS
+┌──────────────┐     ┌─────────────────────────────────────┐     ┌──────────────────┐
+│ pair.yml     │────▶│ 1. Connect read-only                │     │ Screen summary   │
+│ (what to     │     │ 2. Learn columns and types          │     │ report.html      │
+│  compare)    │     │ 3. Totals, inside each database     │────▶│ result.json      │
+├──────────────┤     │ 4. Find differing rows (drill-down) │     │ Exit code 0/1/2  │
+│ OLD table    │────▶│ 5. Explain each difference          │     │                  │
+│ NEW table    │────▶│ 6. Verdict                          │     │                  │
+└──────────────┘     └─────────────────────────────────────┘     └──────────────────┘</code></pre>
+
+<h3>Inputs</h3>
+<div class="tbl"><table>
+<tr><th>Input</th><th>Example</th></tr>
+<tr><td><b>pair.yml</b>: one small settings file</td><td>old = Oracle <code>SALES_FACT</code>, new = Snowflake <code>FCT_SALES</code>, key = <code>order_id</code>, filter <code>business_date = '2026-12-01'</code></td></tr>
+<tr><td><b>Old table</b>: the legacy output</td><td>Oracle or Postgres table, or a CSV/Parquet extract</td></tr>
+<tr><td><b>New table</b>: the migrated output</td><td>Snowflake, Postgres or DuckDB table, or a file</td></tr>
+<tr><td><b>Passwords</b></td><td>From environment variables, never written in pair.yml</td></tr>
+<tr><td><b>Tolerances and accepts</b> (optional)</td><td>"amount may differ by 0.01"; "CHAR padding is fine"</td></tr>
+</table></div>
+
+<h3>Process</h3>
+<div class="tbl"><table>
+<tr><th>Step</th><th>What happens</th><th>Why</th></tr>
+<tr><td>1. Connect</td><td>Opens both connections read-only (where the database supports it).</td><td>It can never change your data.</td></tr>
+<tr><td>2. Learn columns</td><td>Reads column names and up to 200 sample rows to learn each column's kind (number, text, date…). Matches columns by name, ignoring upper/lower case, and uses <code>map:</code> for renamed ones.</td><td>Catches dropped columns and type changes early.</td></tr>
+<tr><td>3. Totals</td><td>Row count, distinct keys, non-NULL counts, and sum/min/max of number columns, <b>calculated inside each database</b>.</td><td>Fast even on billions of rows; only a few numbers come back.</td></tr>
+<tr><td>4. Find differing rows</td><td>Small tables (≤ 100,000 rows): rows are compared directly. Big tables: each database returns one fingerprint per group of keys, and only differing groups are opened. See <a href="#big">Big tables</a>.</td><td>Finds exactly which rows differ without copying whole tables.</td></tr>
+<tr><td>5. Explain</td><td>Each difference is matched against the <a href="#patterns">patterns</a>: rounding, padding, time zone and so on.</td><td>Turns "4,812 rows differ" into reasons.</td></tr>
+<tr><td>6. Verdict</td><td>MATCH, EXPLAINED or MISMATCH.</td><td>A clear yes or no.</td></tr>
+</table></div>
+
+<h3>Dataflow</h3>
+<p>Data stays in your databases. Only totals, fingerprints (numbers) and the rows that differ travel to the machine running ParityHawk. Nothing goes anywhere else.</p>
+
+<h3>Outputs</h3>
+<ul>
+<li><b>Screen summary</b>: the verdict and every difference group, with one example each.</li>
+<li><b>report.html</b>: the full report to share. It's a single file that works offline, has no scripts, and opens in any browser.</li>
+<li><b>result.json</b>: everything in machine-readable form, including <code>exit_code</code>.</li>
+<li><b>Exit code</b>: 0 MATCH, 1 MISMATCH, 2 EXPLAINED, 3 error. CI pipelines and Airflow use this to pass or fail.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="security">6. Security and data handling</h2>
+<p>This section is written so that your security or compliance team can review it on its own.</p>
+<div class="tbl"><table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Can it change data?</td><td>No. It only runs <code>SELECT</code> queries that it builds itself. A user-supplied <code>query:</code> must start with SELECT or WITH. Connections are opened read-only: DuckDB <code>read_only=True</code>, SQLite <code>mode=ro</code>, Postgres <code>read_only</code> session, Oracle <code>SET TRANSACTION READ ONLY</code>. For Snowflake, use a role with SELECT-only grants.</td></tr>
+<tr><td>What leaves the database?</td><td>Totals (counts and sums), fingerprints (numbers), and the full values of the <b>rows that differ</b>, up to <code>fetch_limit</code> (default 100,000 rows). For small tables (≤ <code>direct_limit</code>, default 100,000), all rows are read for a direct comparison. Set <code>direct_limit: 0</code> to always use fingerprints.</td></tr>
+<tr><td>Where does it go?</td><td>Only to the machine running ParityHawk, in memory. The report and JSON are written to the folder you choose. Nothing is sent over the internet, there is no telemetry, and there is no account.</td></tr>
+<tr><td>Alerts?</td><td>Off by default. Only if you give a webhook URL (<code>--notify</code> or <code>PARITYHAWK_WEBHOOK</code>) is a message sent, to that URL alone, and it contains only the table name, the verdict and counts, never row values, keys or column data.</td></tr>
+<tr><td>Are values shown in reports?</td><td>Text values are <b>masked by default</b> (<code>'Chetan'</code> → <code>'C*****'</code>). Dates and numbers are shown, because they're needed to explain rounding and time zones. Use <code>--no-mask</code> only when you're allowed to see the data.</td></tr>
+<tr><td>Passwords?</td><td>Never stored. Write <code>${NAME}</code> in pair.yml and set the environment variable <code>NAME</code> in your terminal session. ParityHawk errors if the variable is missing.</td></tr>
+<tr><td>What permissions does it need?</td><td>SELECT on the two tables (or views), and nothing else.</td></tr>
+<tr><td>Is the report safe to open?</td><td>Yes. report.html contains no scripts and a strict Content-Security-Policy, and every value is HTML-escaped.</td></tr>
+<tr><td>What does it depend on?</td><td>PyYAML and DuckDB. Database drivers (psycopg, snowflake-connector-python, oracledb) are only installed if you ask for them.</td></tr>
+<tr><td>Can I see every query?</td><td>Yes. <code>--dry-run</code> prints the heavy queries without running them, and <code>--show-sql</code> prints every query after a run.</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="pair">7. The pair file, setting by setting</h2>
+<p>Create a commented starter file with <code>parityhawk init pair.yml</code>. Every setting:</p>
+<pre><code>name: sales_fact                # shown in reports (default: file name)
+
+old:                            # the legacy side
+  type: oracle                  # file | duckdb | sqlite | postgres | snowflake | oracle
+  connect:                      # for postgres / snowflake / oracle (driver settings)
+    user: ${ORA_USER}
+    password: ${ORA_PASSWORD}
+    dsn: legacy-host:1521/ORCL
+  table: SALES.SALES_FACT       # OR  query: SELECT ... (not both)
+  where: business_date = DATE '2026-12-01'   # optional filter, in this database's SQL
+
+new:                            # the migrated side
+  type: snowflake
+  connect: {account: "${SF_ACCOUNT}", user: "${SF_USER}", password: "${SF_PASSWORD}",
+            warehouse: COMPUTE_WH, database: ANALYTICS, schema: MARTS}
+  table: FCT_SALES
+  where: business_date = '2026-12-01'
+
+key: order_id                   # or a list: [account_id, currency]
+columns: [order_id, amount]     # optional: compare only these (default: all)
+exclude: [load_ts, batch_id]    # optional: skip these
+map:                            # optional: renamed columns, old: new
+  cust_nm: customer_name
+tolerance:                      # optional: numbers may differ this much (always accepted)
+  amount: 0.01
+accept: [padding, rounding]     # optional: patterns you have reviewed
+# or per column:
+# accept: {region: [padding], amount: [rounding], "*": [case]}
+
+options:                        # optional, defaults shown
+  numeric_scale: 6              # decimals compared for numbers
+  direct_limit: 100000          # at or below this many rows: compare rows directly
+  buckets: 16384                # groups for drill-down on big tables
+  fetch_limit: 100000           # most rows pulled for explaining
+  level2_limit: 2000000         # above this, a sample of differing groups is explained
+  sample: 20                    # examples kept per difference type
+  mask: true                    # mask text in reports
+  check_duplicates: true        # count distinct keys
+  timestamp_precision: 0        # 0 seconds, 3 milliseconds, 6 microseconds</code></pre>
+<h3>Connection settings per type</h3>
+<div class="tbl"><table>
+<tr><th>type</th><th>Settings</th></tr>
+<tr><td><code>file</code></td><td><code>path: extract.csv</code> (or .parquet, .json). No table needed. Optional <code>where:</code>.</td></tr>
+<tr><td><code>duckdb</code></td><td><code>path: warehouse.duckdb</code> + <code>table</code> or <code>query</code></td></tr>
+<tr><td><code>sqlite</code></td><td><code>path: legacy.db</code> + <code>table</code> or <code>query</code></td></tr>
+<tr><td><code>postgres</code></td><td><code>connect: {host, port, dbname, user, password}</code> (any psycopg setting, including <code>sslmode</code>)</td></tr>
+<tr><td><code>snowflake</code></td><td><code>connect: {account, user, password or authenticator, warehouse, database, schema, role}</code></td></tr>
+<tr><td><code>oracle</code></td><td><code>connect: {user, password, dsn}</code> (Oracle 12c or newer)</td></tr>
+</table></div>
+<p>Relative <code>path</code> values are relative to the folder of pair.yml.</p>
+
+<!-- ============================================================ -->
+<h2 id="results">8. Reading the results</h2>
+<div class="tbl"><table>
+<tr><th>Verdict</th><th>Meaning</th><th>Exit code</th><th>What to do</th></tr>
+<tr><td>✅ MATCH</td><td>Same answers, or every difference has been accepted</td><td>0</td><td>Record the report. This table is proven.</td></tr>
+<tr><td>🟡 EXPLAINED</td><td>Every difference has a known cause, but some aren't accepted yet</td><td>2</td><td>Review each group. If it's acceptable, add it to <code>accept:</code>; if not, fix the new pipeline.</td></tr>
+<tr><td>❌ MISMATCH</td><td>Some differences have no known cause (value changes, missing or extra rows, duplicates, missing columns)</td><td>1</td><td>Follow <a href="#rb-mismatch">Runbook 5</a>.</td></tr>
+<tr><td>Error</td><td>Bad settings, connection failure, missing driver</td><td>3</td><td>Read the message, or see <a href="#rb-trouble">Troubleshooting</a>.</td></tr>
+</table></div>
+<h3>The report, section by section</h3>
+<ol>
+<li><b>Verdict box</b>: the answer, with one sentence explaining it.</li>
+<li><b>Key numbers</b>: rows in old and new, rows with differences, missing and extra rows.</li>
+<li><b>Differences and their causes</b>: one box per column and cause, showing what it is, the likely cause, the pattern name to use in <code>accept:</code>, and up to 20 examples.</li>
+<li><b>Level 1 totals</b>: counts and sums from each database, with ✅ or ❌.</li>
+<li><b>Columns compared</b>: old name, new name, and how each was compared.</li>
+<li><b>Notes</b>: renamed or extra columns, type changes, masking, preview warnings.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="patterns">9. Every difference pattern</h2>
+<p>Run <code>parityhawk patterns</code> for this list in your terminal. "Explained" patterns are usually harmless once a person reviews them. "Investigate" patterns always need a look.</p>
+<div class="tbl"><table>
+<tr><th>Pattern (for <code>accept:</code>)</th><th>Example old → new</th><th>Usual cause</th><th>Kind</th></tr>
+<tr><td><code>rounding</code></td><td><code>21.65</code> → <code>21.66</code></td><td>Old rounds each line, new rounds the total (or the reverse)</td><td>Explained</td></tr>
+<tr><td><code>float_drift</code></td><td><code>1.000000</code> → <code>1.000001</code></td><td>FLOAT/DOUBLE on one side, DECIMAL on the other</td><td>Explained</td></tr>
+<tr><td><code>within_tolerance</code></td><td><code>1.000</code> → <code>1.004</code> with tolerance 0.005</td><td>You allowed it in <code>tolerance:</code></td><td>Always accepted</td></tr>
+<tr><td><code>padding</code></td><td><code>'NY··'</code> → <code>'NY'</code></td><td>Old column is CHAR(4), new is VARCHAR</td><td>Explained</td></tr>
+<tr><td><code>whitespace</code></td><td><code>'·NY'</code> → <code>'NY'</code></td><td>One side trims text</td><td>Explained</td></tr>
+<tr><td><code>unicode_form</code></td><td><code>'café'</code> (é as 1 character) → <code>'café'</code> (e + accent)</td><td>Different systems encode accents differently</td><td>Explained</td></tr>
+<tr><td><code>case</code></td><td><code>'acme'</code> → <code>'ACME'</code></td><td>One side changes case</td><td>Explained</td></tr>
+<tr><td><code>null_vs_empty</code></td><td><code>NULL</code> → <code>''</code></td><td>Oracle stores '' as NULL</td><td>Explained</td></tr>
+<tr><td><code>number_format</code></td><td><code>'007'</code> → <code>7</code>, <code>'1.50'</code> → <code>'1.5'</code></td><td>Leading zeros or decimals lost when a type changed</td><td>Explained</td></tr>
+<tr><td><code>type_change</code></td><td><code>'7'</code> → <code>7</code></td><td>Text became a number (or the reverse)</td><td>Explained</td></tr>
+<tr><td><code>timezone_shift</code></td><td><code>10:00</code> → <code>15:30</code></td><td>Local time vs UTC (the report shows the shift, e.g. +5:30)</td><td>Explained</td></tr>
+<tr><td><code>date_truncated</code></td><td><code>2026-12-01 10:05</code> → <code>2026-12-01</code></td><td>TIMESTAMP became DATE</td><td>Explained</td></tr>
+<tr><td><code>null_vs_value</code></td><td><code>NULL</code> → <code>'GOLD'</code></td><td>Join, default or mapping differs</td><td>Investigate</td></tr>
+<tr><td><code>value</code></td><td><code>92.49</code> → <code>117.49</code></td><td>Logic difference</td><td>Investigate</td></tr>
+<tr><td><code>missing_in_new</code></td><td>row 997 present → missing</td><td>Filter or join drops rows</td><td>Investigate</td></tr>
+<tr><td><code>extra_in_new</code></td><td>missing → row 2001 present</td><td>New pipeline adds rows</td><td>Investigate</td></tr>
+<tr><td><code>duplicate_key</code></td><td>key (1, 'B') appears twice</td><td>Join fan-out or dedup difference</td><td>Investigate</td></tr>
+<tr><td><code>null_key</code></td><td>key <code>NULL</code>, rows differ</td><td>Bad source rows, or the wrong key</td><td>Investigate</td></tr>
+<tr><td><code>column_missing</code></td><td>column <code>legacy_flag</code> → not found</td><td>Dropped, or renamed without <code>map:</code></td><td>Investigate</td></tr>
+</table></div>
+<div class="callout">You <i>can</i> accept an "investigate" pattern (for example a known, approved filter that drops test rows), but do it per column and write down why.</div>
+
+<!-- ============================================================ -->
+<h2 id="big">10. Big tables (TB scale)</h2>
+<p>Comparing whole rows by copying them would mean pulling terabytes to a laptop. ParityHawk instead <b>drills down, and never downloads</b> whole tables:</p>
+<pre><code>5 billion rows
+ └─ each database splits rows into 16,384 groups by a fingerprint of the key
+    and returns ONE combined fingerprint per group  (16,384 small numbers)
+     └─ 16,380 groups match ✅ (skipped)    4 groups differ ❌
+         └─ inside those 4 groups: one fingerprint per key
+             └─ only the few hundred rows that really differ are pulled and explained</code></pre>
+<h3>Tips for banks and large warehouses</h3>
+<ol>
+<li><b>Compare one partition at a time.</b> Use <code>where:</code> with a business date or month. A day of data is much faster than ten years, and it's how auditors want it anyway.</li>
+<li><b>Run near the data.</b> Use an Airflow worker or VM in the same network or region as the databases. It's the same command.</li>
+<li><b>Check cost first.</b> <code>parityhawk compare pair.yml --dry-run</code> prints the heavy queries without running them, so you can check them with your DBA or estimate warehouse credits.</li>
+<li><b>Size your warehouse.</b> On Snowflake, each run scans the filtered rows two or three times. A small warehouse with a business-date filter is usually enough.</li>
+<li><b>Lots of differences?</b> If more than <code>level2_limit</code> rows sit in differing groups (for example, rounding on every row), ParityHawk explains a sample and says so in the verdict. Fix the systematic issue, or accept it, then re-run.</li>
+</ol>
+<p class="muted">Measured on a 2-core laptop: 5 million rows on each side (DuckDB), with 50 rounding differences and 5 missing rows, all found in about 10 seconds.</p>
+
+<!-- ============================================================ -->
+<h2 id="edge">11. Edge cases, and how they're handled</h2>
+<p>Real migrations are full of corner cases. This is what ParityHawk does with each one.</p>
+<div class="tbl"><table>
+<tr><th>Edge case</th><th>What ParityHawk does</th><th>What you can do</th></tr>
+<tr><td>NULL in a key column</td><td>Warns how many rows have a NULL key. If such rows differ, they're reported as <code>null_key</code> (investigate) instead of being matched by guesswork.</td><td>Fix the source rows, or choose a key that is never NULL.</td></tr>
+<tr><td>Time zones stored in the timestamp (TIMESTAMPTZ, TIMESTAMP_TZ)</td><td>Converts those columns to UTC before comparing, so <code>10:00+05:30</code> equals <code>04:30 UTC</code>.</td><td>Nothing. If one side stores local time without a zone, you'll see <code>timezone_shift</code>.</td></tr>
+<tr><td>Fractions of a second</td><td>Compared to the second by default.</td><td><code>options: {timestamp_precision: 3}</code> for milliseconds, or 6 for microseconds (not on SQLite).</td></tr>
+<tr><td>Accented letters stored two ways (é as one or two characters)</td><td>Reported as <code>unicode_form</code> (explained), not as a mystery value change.</td><td>Accept it, or normalise the text in the new pipeline.</td></tr>
+<tr><td>JSON, VARIANT, arrays, binary (BLOB/BYTEA)</td><td>Skipped automatically and listed under "Not compared" in the notes.</td><td>Compare a flattened view with <code>query:</code> if they matter.</td></tr>
+<tr><td>Empty table, or a column that is NULL in every sample row</td><td>Reads the declared column type from the database instead of guessing.</td><td>Nothing.</td></tr>
+<tr><td>Two columns whose names differ only by upper/lower case (<code>"Amt"</code> and <code>amt</code>)</td><td>Stops with an error that names both columns.</td><td>Rename one with a <code>query:</code> and an alias.</td></tr>
+<tr><td>Numbers exactly half-way at the last compared decimal</td><td>Databases may round them differently. That's reported as <code>float_drift</code> (explained).</td><td>Accept it, or lower <code>numeric_scale</code>.</td></tr>
+<tr><td>Oracle stores '' as NULL</td><td>Reported as <code>null_vs_empty</code> (explained).</td><td>Accept it per column.</td></tr>
+<tr><td>CHAR columns padded with spaces</td><td>Reported as <code>padding</code> (explained).</td><td>Accept it per column.</td></tr>
+<tr><td>Renamed columns</td><td>Columns are matched ignoring upper/lower case. Others show as <code>column_missing</code>.</td><td><code>map: {old: new}</code></td></tr>
+<tr><td>Extra columns only in new (audit columns)</td><td>Listed in notes. They don't affect the verdict.</td><td><code>exclude:</code> to silence them.</td></tr>
+<tr><td>Duplicate keys</td><td>Reported as <code>duplicate_key</code>, with the row counts on each side.</td><td>Fix the join, or use the real key.</td></tr>
+<tr><td>Very many differences (a systematic issue on every row)</td><td>Explains a sample and says so in the verdict.</td><td>Fix or accept the systematic cause, then re-run.</td></tr>
+<tr><td>CSV extracts</td><td>Types are guessed, so <code>'007'</code> may become 7. That's reported as <code>number_format</code>.</td><td>Use Parquet where you can.</td></tr>
+<tr><td>Snowflake and Oracle</td><td>Preview: the SQL is written to spec, but hasn't been tested on a live account yet.</td><td>Run <code>--dry-run</code> first, and report any SQL error.</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="auto">12. Automations</h2>
+<h3>Run every pair file in a folder</h3>
+<pre><code>parityhawk run-all pairs --out reports</code></pre>
+<p>This writes one report per pair, plus <code>summary.html</code> and <code>summary.json</code>, and prints:</p>
+<pre><code>3 pairs:  ✅ 1 match   🟡 0 explained   ❌ 1 mismatch   ⚠ 1 error</code></pre>
+<p>The exit code is the worst result: 0 all match, 2 explained, 1 mismatch, 3 any error.</p>
+<h3>Alerts to Slack or Teams (optional, off by default)</h3>
+<pre><code>parityhawk run-all pairs --notify https://hooks.slack.com/services/...</code></pre>
+<p>Or set the environment variable <code>PARITYHAWK_WEBHOOK</code>. By default it alerts on EXPLAINED or MISMATCH; change that with <code>--notify-on mismatch</code> or <code>--notify-on always</code>. <b>Only the verdict and counts are sent, never row values, keys or column data.</b> If the alert can't be sent, the comparison still finishes.</p>
+<h3>Schedules and pipelines</h3>
+<p>Ready-to-copy files are in the <a href="https://github.com/chetan864/parityhawk/tree/main/examples">examples folder</a>:</p>
+<div class="tbl"><table>
+<tr><th>File</th><th>Use it for</th></tr>
+<tr><td><code>airflow_parity_dag.py</code></td><td>A daily Airflow task that runs every pair file for yesterday's date</td></tr>
+<tr><td><code>github-actions-parity.yml</code></td><td>Failing a pull request when dbt model output changes</td></tr>
+<tr><td><code>windows-daily-parity.bat</code></td><td>Windows Task Scheduler, once a day</td></tr>
+<tr><td><code>linux-cron.txt</code></td><td>cron, once a day</td></tr>
+<tr><td><code>oracle_to_snowflake.yml</code></td><td>A full pair file with a date variable, rename, exclude and accept</td></tr>
+</table></div>
+<h3>Same pair file every day: use a date variable</h3>
+<pre><code>where: "business_date = DATE '${RUN_DATE}'"</code></pre>
+<p>Set <code>RUN_DATE</code> before running (the examples do this for you).</p>
+<h3>For the maintainer: releases without tokens</h3>
+<p>The repository includes GitHub workflows that run all tests on every change, and publish to PyPI when a GitHub Release is created. PyPI trusts the workflow directly, so no password or token is ever copied.</p>
+
+<!-- ============================================================ -->
+<h2 id="use-cases">13. Thirteen use cases</h2>
+<p>Each use case follows the same recipe: the situation, what you need, copy-paste settings, what you'll see, and what to do next.</p>
+<p class="muted">Where an example shows <code>connect: {...}</code>, put in your own connection settings, written the same way as in use cases 1 and 2.</p>
+
+<div class="recipe" id="uc1"><h3>1. PowerCenter job → dbt model on Snowflake</h3><dl>
+<dt>Situation</dt><dd>A PowerCenter mapping loaded <code>SALES_FACT</code> in Oracle. You rewrote it as dbt model <code>fct_sales</code> in Snowflake. Is the output the same?</dd>
+<dt>You need</dt><dd>Read access to both, and the key (<code>order_id</code>). Install with <code>pip install "parityhawk[oracle,snowflake]"</code>.</dd>
+<dt>Copy-paste</dt><dd><pre><code>name: sales_fact_pc_vs_dbt
+old: {type: oracle, connect: {user: "${ORA_USER}", password: "${ORA_PASSWORD}", dsn: "ora-host:1521/DWH"},
+      table: DWH.SALES_FACT, where: "LOAD_DATE = DATE '2026-12-01'"}
+new: {type: snowflake, connect: {account: "${SF_ACCOUNT}", user: "${SF_USER}", password: "${SF_PASSWORD}",
+      warehouse: MIGRATION_WH, database: ANALYTICS, schema: MARTS},
+      table: FCT_SALES, where: "LOAD_DATE = '2026-12-01'"}
+key: order_id
+exclude: [etl_batch_id, dbt_updated_at]</code></pre>
+<pre><code>parityhawk compare sales_pc_vs_dbt.yml</code></pre></dd>
+<dt>What you'll see</dt><dd>Typically rounding (PowerCenter expressions round per port), CHAR padding, and NULL vs empty text.</dd>
+<dt>Next</dt><dd>Accept reviewed patterns per column; fix the rest in the dbt model; re-run until MATCH.</dd></dl></div>
+
+<div class="recipe" id="uc2"><h3>2. Oracle table → Snowflake table (lift and shift)</h3><dl>
+<dt>Situation</dt><dd>A table was copied as-is by a replication tool. Did anything change on the way?</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: oracle, connect: {user: "${ORA_USER}", password: "${ORA_PASSWORD}", dsn: "ora-host:1521/ORCL"}, table: CORE.ACCOUNTS}
+new: {type: snowflake, connect: {account: "${SF_ACCOUNT}", user: "${SF_USER}", password: "${SF_PASSWORD}",
+      warehouse: WH, database: RAW, schema: CORE}, table: ACCOUNTS}
+key: account_id</code></pre></dd>
+<dt>What you'll see</dt><dd>Usually MATCH, or <code>null_vs_empty</code> (Oracle '' is NULL) and <code>date_truncated</code> (Oracle DATE has a time part).</dd>
+<dt>Next</dt><dd>Keep the report as evidence for the cut-over.</dd></dl></div>
+
+<div class="recipe" id="uc3"><h3>3. Teradata → Databricks</h3><dl>
+<dt>Situation</dt><dd>You're moving to Databricks and the native connectors aren't in this version yet.</dd>
+<dt>You need</dt><dd>An extract of each side as Parquet or CSV (for example a Teradata TPT export, and a Databricks <code>COPY INTO</code> or notebook export to Parquet).</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: file, path: extracts/td_customer_2026-12-01.parquet}
+new: {type: file, path: extracts/dbx_customer_2026-12-01.parquet}
+key: customer_id</code></pre></dd>
+<dt>Next</dt><dd>Extract one business date per run to keep files small.</dd></dl></div>
+
+<div class="recipe" id="uc4"><h3>4. Autosys job → Airflow DAG: same daily output?</h3><dl>
+<dt>Situation</dt><dd>The scheduler changed. Both write the same target table, but to different schemas during the parallel run.</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: postgres, connect: {host: db, dbname: dwh, user: "${PG_USER}", password: "${PG_PASSWORD}"},
+      table: autosys_out.daily_positions, where: "as_of = DATE '2026-12-01'"}
+new: {type: postgres, connect: {host: db, dbname: dwh, user: "${PG_USER}", password: "${PG_PASSWORD}"},
+      table: airflow_out.daily_positions, where: "as_of = DATE '2026-12-01'"}
+key: [book, instrument]</code></pre></dd>
+<dt>Next</dt><dd>Run it as the last task of the DAG (see <a href="#rb-ci">Runbook 4</a>).</dd></dl></div>
+
+<div class="recipe" id="uc5"><h3>5. Stored procedure → dbt model rewrite</h3><dl>
+<dt>Situation</dt><dd>A PL/SQL procedure was rewritten as a dbt model. The logic is complex, so you want to compare outputs, not code.</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: oracle, connect: {...}, query: "SELECT * FROM rpt.monthly_fees_v WHERE month = '2026-11'"}
+new: {type: snowflake, connect: {...}, table: MARTS.MONTHLY_FEES, where: "month = '2026-11'"}
+key: [customer_id, fee_code]
+tolerance: {fee_amount: 0.005}</code></pre></dd>
+<dt>Next</dt><dd>Any <code>value</code> group points straight to the branch of logic that differs. With Pro, root-cause hints add leads such as "every difference is exactly +25.00" or "100% of these rows have currency = 'EUR'".</dd></dl></div>
+
+<div class="recipe" id="uc6"><h3>6. Locked-down bank: only extracts allowed</h3><dl>
+<dt>Situation</dt><dd>You can't connect a tool to production, but you can receive CSV extracts.</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: file, path: old_extract.csv}
+new: {type: file, path: new_extract.csv}
+key: txn_id</code></pre></dd>
+<dt>Note</dt><dd>CSV columns are typed by guessing. <code>'007'</code> may become 7 on one side; ParityHawk will say "number written differently".</dd></dl></div>
+
+<div class="recipe" id="uc7"><h3>7. 30-day parallel run before cut-over</h3><dl>
+<dt>Situation</dt><dd>Old and new both run every day for a month. You need proof for every single day.</dd>
+<dt>How</dt><dd>Use one pair file per table with the date as an environment variable:
+<pre><code>where: "business_date = DATE '${RUN_DATE}'"</code></pre>
+Windows:
+<pre><code>set RUN_DATE=2026-12-01
+parityhawk compare positions.yml --out reports\positions\2026-12-01</code></pre></dd>
+<dt>Next</dt><dd>Keep the 30 reports in one folder. (Pro will track this for you.)</dd></dl></div>
+
+<div class="recipe" id="uc8"><h3>8. Month-end or regulatory report numbers</h3><dl>
+<dt>Situation</dt><dd>The regulatory report must show the same totals from the new platform.</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: oracle, connect: {...}, query: "SELECT region, product, SUM(balance) AS balance, COUNT(*) AS accounts FROM gl.balances WHERE period = '2026-11' GROUP BY region, product"}
+new: {type: snowflake, connect: {...}, query: "SELECT region, product, SUM(balance) AS balance, COUNT(*) AS accounts FROM GL.BALANCES WHERE period = '2026-11' GROUP BY region, product"}
+key: [region, product]</code></pre></dd>
+<dt>Tip</dt><dd>Comparing the summary first gives a fast answer. If it differs, compare the detail table for that region.</dd></dl></div>
+
+<div class="recipe" id="uc9"><h3>9. Re-check after a dbt model change (CI)</h3><dl>
+<dt>Situation</dt><dd>A pull request changes a model. Did the output change?</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: snowflake, connect: {...}, table: ANALYTICS.PROD.FCT_ORDERS}
+new: {type: snowflake, connect: {...}, table: ANALYTICS.PR_123.FCT_ORDERS}
+key: order_id</code></pre></dd>
+<dt>Next</dt><dd>Fail the pipeline on exit code 1 or 2 (<a href="#rb-ci">Runbook 4</a>).</dd></dl></div>
+
+<div class="recipe" id="uc10"><h3>10. Dev vs prod, or before vs after a refactor</h3><dl>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: duckdb, path: before.duckdb, table: marts.customers}
+new: {type: duckdb, path: after.duckdb, table: marts.customers}
+key: customer_id</code></pre></dd>
+<dt>Tip</dt><dd>A refactor should give MATCH. Anything else is a behaviour change.</dd></dl></div>
+
+<div class="recipe" id="uc11"><h3>11. Two vendor feeds that should agree</h3><dl>
+<dt>Situation</dt><dd>Two providers send the same prices. Which instruments disagree, and how?</dd>
+<dt>Copy-paste</dt><dd><pre><code>old: {type: file, path: feeds/vendor_a_2026-12-01.csv}
+new: {type: file, path: feeds/vendor_b_2026-12-01.csv}
+key: isin
+map: {px_close: close_price}
+tolerance: {px_close: 0.0001}</code></pre></dd></dl></div>
+
+<div class="recipe" id="uc12"><h3>12. Sign-off pack for auditors</h3><dl>
+<dt>Today (free)</dt><dd>Keep <code>report.html</code> and <code>result.json</code> per table and date, with pair.yml showing every <code>accept:</code> decision and a comment on why. Put them in your change ticket.</dd>
+<dt>Coming in Team</dt><dd>Accept with a named approver and reason, plus a single sign-off report with a tamper-evident fingerprint.</dd></dl></div>
+
+<div class="recipe" id="uc13"><h3>13. Progress report for leadership</h3><dl>
+<dt>Today (free)</dt><dd><code>parityhawk run-all pairs</code> gives a summary page with every table's verdict (<a href="#rb-progress">Runbook 7</a>).</dd>
+<dt>Coming in Pro</dt><dd>An offline dashboard: "212 of 300 proven", with history, streaks and an Ask box.</dd></dl></div>
+
+<!-- ============================================================ -->
+<h2 id="runbooks">14. Ten runbooks</h2>
+<p>Each runbook says when to use it, gives the commands to copy, shows what you'll see, and says what to do next.</p>
+
+<div class="recipe" id="rb-first"><h3>Runbook 1: Your first comparison</h3>
+<p>See <a href="#first-run">First run in 5 minutes</a>.</p></div>
+
+<div class="recipe" id="rb-oracle-snowflake"><h3>Runbook 2: Compare Oracle → Snowflake</h3><dl>
+<dt>When</dt><dd>Your first real pair.</dd>
+<dt>Steps</dt><dd><ol>
+<li><code>pip install "parityhawk[oracle,snowflake]"</code></li>
+<li><code>parityhawk init sales.yml</code>, then edit the table names, the key and <code>where:</code>.</li>
+<li>Set passwords for this terminal session only. In Windows Command Prompt:
+<pre><code>set ORACLE_USER=your_user
+set ORACLE_PASSWORD=your_password
+set SNOWFLAKE_ACCOUNT=xy12345.eu-west-1
+set SNOWFLAKE_USER=your_user
+set SNOWFLAKE_PASSWORD=your_password</code></pre>
+PowerShell: <code>$env:ORACLE_PASSWORD="..."</code>. Mac/Linux: <code>export ORACLE_PASSWORD=...</code>.</li>
+<li>Check first: <code>parityhawk compare sales.yml --dry-run</code></li>
+<li>Run: <code>parityhawk compare sales.yml</code></li>
+</ol></dd>
+<dt>What you'll see</dt><dd>The summary, plus the paths to report.html and result.json.</dd>
+<dt>Next</dt><dd>EXPLAINED → review and accept. MISMATCH → Runbook 5.</dd></dl></div>
+
+<div class="recipe" id="rb-big"><h3>Runbook 3: Big tables</h3><dl>
+<dt>When</dt><dd>Hundreds of millions of rows or more.</dd>
+<dt>Steps</dt><dd><ol>
+<li>Add <code>where:</code> for one business date on both sides.</li>
+<li><code>parityhawk compare big.yml --dry-run</code>. Share the printed SQL with your DBA if needed.</li>
+<li>Run it from a machine near the databases.</li>
+<li>To use fingerprints only (no direct row reads): <code>options: {direct_limit: 0}</code></li>
+</ol></dd>
+<dt>What you'll see</dt><dd><code>method: drill-down</code> at the end of the summary.</dd></dl></div>
+
+<div class="recipe" id="rb-ci"><h3>Runbook 4: Run in CI or Airflow</h3><dl>
+<dt>Airflow</dt><dd><pre><code>from airflow.operators.bash import BashOperator
+
+parity_check = BashOperator(
+    task_id="parity_check_sales",
+    bash_command="parityhawk compare /opt/airflow/parity/sales.yml --out /opt/airflow/parity/reports/{{ ds }}",
+    env={"RUN_DATE": "{{ ds }}", "SNOWFLAKE_PASSWORD": "{{ var.value.sf_password }}"},
+    append_env=True,
+)
+load_sales >> parity_check</code></pre>
+The task fails on MISMATCH (1) or EXPLAINED (2) and passes on MATCH (0).</dd>
+<dt>GitHub Actions</dt><dd><pre><code>- name: Parity check
+  run: |
+    pip install "parityhawk[snowflake]"
+    parityhawk compare parity/fct_orders.yml --out parity-report
+  env:
+    SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+- uses: actions/upload-artifact@v4
+  if: always()
+  with: {name: parity-report, path: parity-report}</code></pre></dd>
+<dt>Allow EXPLAINED to pass</dt><dd>Accept the patterns in pair.yml. Exit code 2 then becomes 0.</dd></dl></div>
+
+<div class="recipe" id="rb-mismatch"><h3>Runbook 5: You got a MISMATCH. What now?</h3><dl>
+<dt>Steps</dt><dd><ol>
+<li>Open report.html. Look at the red <b>investigate</b> boxes first.</li>
+<li><b>Missing or extra rows:</b> compare the <code>where:</code> filters and the joins in the new pipeline. Look up a few example keys on both sides.</li>
+<li><b>Different value:</b> take one example key and trace it through both pipelines.</li>
+<li><b>Duplicate key:</b> check the join that fans out, or whether the key is really unique.</li>
+<li><b>Column missing:</b> add <code>map: {old_name: new_name}</code> if it was renamed, or <code>exclude:</code> if it was dropped on purpose.</li>
+<li>If you need to see values, re-run with <code>--no-mask</code>, only if you're allowed to see the data.</li>
+<li>Fix, re-run, and repeat until EXPLAINED or MATCH.</li>
+</ol></dd></dl></div>
+
+<div class="recipe" id="rb-accept"><h3>Runbook 6: Accept a difference and sign off</h3><dl>
+<dt>Steps (free)</dt><dd><ol>
+<li>Agree each "explained" group with the data owner.</li>
+<li>Add it to pair.yml, per column, with a comment:
+<pre><code>accept:
+  region: [padding]      # CHAR(4) in Oracle; agreed with J. Rao, ticket MIG-142
+  amount: [rounding]     # PowerCenter rounds per line; finance OK, MIG-150</code></pre></li>
+<li>Re-run. The verdict becomes MATCH (exit code 0) and the report shows these groups as <b>accepted</b>.</li>
+<li>Attach report.html, result.json and pair.yml to the change ticket.</li>
+</ol></dd>
+<dt>Coming in Team</dt><dd>Approver name, reason and date are recorded by ParityHawk, and a single sign-off report is produced.</dd></dl></div>
+
+<div class="recipe" id="rb-progress"><h3>Runbook 7: Track progress across many tables</h3><dl>
+<dt>Today (free)</dt><dd><pre><code>parityhawk run-all pairs --out reports</code></pre>
+Open <code>reports\summary.html</code>: one line per table, with its verdict and a link to its report. See <a href="#auto">Automations</a>.</dd>
+<dt>Coming in Pro</dt><dd><code>parityhawk dashboard --plan pairs</code>: an offline page with "212 of 300 proven", tables by day, MATCH streaks for parallel runs, and an Ask box ("which tables are still open?"). Plus <code>parityhawk progress</code>, <code>history</code> and <code>ask</code> in the terminal.</dd></dl></div>
+
+<div class="recipe" id="rb-licence"><h3>Runbook 8: Activate your licence (Pro, Team, Enterprise)</h3>
+<p>Paid plans are coming soon. When they launch, you'll receive a licence key by email and activate it with one command. This runbook will then list the exact steps. The free core never needs a key.</p></div>
+
+<div class="recipe" id="rb-trouble"><h3>Runbook 9: Troubleshooting</h3>
+<div class="tbl"><table>
+<tr><th>You see</th><th>Do this</th></tr>
+<tr><td><code>'parityhawk' is not recognized</code></td><td>Use <code>py -m parityhawk ...</code>, or add Python's Scripts folder to PATH.</td></tr>
+<tr><td><code>environment variable X is not set</code></td><td>Set it in the same terminal window: <code>set X=...</code> (Windows), <code>export X=...</code> (Mac/Linux).</td></tr>
+<tr><td><code>needs the 'oracledb' package</code></td><td><code>pip install "parityhawk[oracle]"</code> (likewise postgres or snowflake)</td></tr>
+<tr><td><code>Could not connect to old</code></td><td>Check host, port, VPN and firewall, and try the same settings in your SQL client.</td></tr>
+<tr><td>Permission denied / insufficient privileges</td><td>Ask for SELECT on the table or view.</td></tr>
+<tr><td><code>Key column 'x' is not in new</code></td><td>Add <code>map: {x: new_name}</code>.</td></tr>
+<tr><td>Every row differs on one column</td><td>Usually a systematic cause (padding, time zone). Accept or fix it, then look at what's left.</td></tr>
+<tr><td>Slow run</td><td>Add a <code>where:</code> date filter, run near the data, and check <code>--dry-run</code>.</td></tr>
+<tr><td>SQL error on Snowflake or Oracle</td><td>These are in preview. Run with <code>--show-sql</code> and send the error to chetan.vs9202@gmail.com.</td></tr>
+</table></div></div>
+
+<div class="recipe" id="rb-upgrade"><h3>Runbook 10: Upgrade</h3>
+<pre><code>pip install --upgrade parityhawk
+parityhawk --version</code></pre>
+<p>Read <a href="https://github.com/chetan864/parityhawk/blob/main/CHANGELOG.md">CHANGELOG.md</a> for what changed. Pair files stay compatible within 0.x unless the changelog says otherwise.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="glossary">15. Glossary</h2>
+<dl class="gloss">
+<dt>Parity</dt><dd>Old and new give the same answers.</dd>
+<dt>Key</dt><dd>The column(s) that identify one row, such as <code>order_id</code>, or <code>account_id + currency</code>.</dd>
+<dt>Pair file</dt><dd>pair.yml: which two tables to compare, and how.</dd>
+<dt>Fingerprint (hash)</dt><dd>A short number calculated from a row's values. The same values always give the same fingerprint, on every database.</dd>
+<dt>Drill-down</dt><dd>Compare fingerprints of groups first, then open only the groups that differ.</dd>
+<dt>Partition</dt><dd>A slice of a table, usually one business date or month.</dd>
+<dt>Tolerance</dt><dd>How much a number may differ and still count as the same.</dd>
+<dt>Pattern</dt><dd>A known kind of difference, such as rounding or padding.</dd>
+<dt>Accept</dt><dd>Recording that a reviewed difference is OK.</dd>
+<dt>Masking</dt><dd>Hiding text values in reports (<code>'C*****'</code>).</dd>
+<dt>Exit code</dt><dd>The number a program returns when it ends. CI and schedulers use it to pass or fail a step.</dd>
+<dt>Dry run</dt><dd>Show what would be run, without running it.</dd>
+<dt>Parallel run</dt><dd>Old and new both run for a while so their outputs can be compared before switching.</dd>
+<dt>Cut-over</dt><dd>The day the new system replaces the old one.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="faq">16. FAQ</h2>
+<details class="faq"><summary>Will it change my data?</summary><p>No. It only reads. See <a href="#security">Security</a>.</p></details>
+<details class="faq"><summary>Does my data leave my network?</summary><p>No. It goes only to the machine running ParityHawk. There's no server and no telemetry.</p></details>
+<details class="faq"><summary>How long does 1 billion rows take?</summary><p>That depends mostly on your database. ParityHawk scans the filtered rows two or three times inside the database, which is similar to running a few <code>GROUP BY</code> queries. Filter by date and use <code>--dry-run</code> to see the queries.</p></details>
+<details class="faq"><summary>What permissions do I need?</summary><p>SELECT on both tables or views.</p></details>
+<details class="faq"><summary>Can it compare different databases, like Oracle and Snowflake?</summary><p>Yes. Every value is converted to the same text form on both sides before it's fingerprinted, so the same row gives the same fingerprint everywhere. This is tested across DuckDB, SQLite, Postgres and files.</p></details>
+<details class="faq"><summary>How is this different from Google DVT or Databricks Lakebridge?</summary><p>Those are good, free tools, but each is built around its own cloud. ParityHawk works with any source and any target, explains <i>why</i> rows differ, and (in Team) produces sign-off evidence.</p></details>
+<details class="faq"><summary>What if column names changed?</summary><p>Use <code>map: {old_name: new_name}</code>. Names are matched ignoring upper/lower case.</p></details>
+<details class="faq"><summary>Can I compare only some columns?</summary><p>Yes: <code>columns: [...]</code> or <code>exclude: [...]</code>.</p></details>
+<details class="faq"><summary>Is a fingerprint match really proof?</summary><p>Each group fingerprint combines two independent 28-bit parts of an MD5 per row, plus the row count. Two different groups giving the same fingerprint by chance is extremely unlikely. Any row it reports as different is checked value by value.</p></details>
+<details class="faq"><summary>Why are my values shown as stars?</summary><p>Masking is on by default to protect customer data. Use <code>--no-mask</code> if you're allowed to see the values.</p></details>
+<details class="faq"><summary>Is it free for commercial use?</summary><p>Yes. The core is MIT licensed.</p></details>
+<details class="faq"><summary>Who builds it?</summary><p>Chetan, a data engineer with 12+ years in regulated banking and streaming environments. Contact: <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="plans">17. Plans and licences</h2>
+<div class="tbl"><table>
+<tr><th>Plan</th><th>For</th><th>Includes</th><th>Price</th></tr>
+<tr><td><b>Free</b></td><td>The engineer trying it</td><td>Compare, explain, report.html, result.json, CI exit codes</td><td>$0 (MIT)</td></tr>
+<tr><td><b>Pro</b> (coming)</td><td>One engineer or a small team</td><td>Free + offline progress dashboard, Ask box, run history and root-cause hints (statistics, no AI)</td><td>$499 one-time</td></tr>
+<tr><td><b>Team</b> (coming)</td><td>A migration team of up to 10</td><td>Pro + accept with approver, auditor sign-off report</td><td>$2,490 / year</td></tr>
+<tr><td><b>Enterprise</b> (coming)</td><td>Banks and consultancies</td><td>Team + unlimited users, PowerCenter/Autosys import, priority support</td><td>$9,900 / year</td></tr>
+</table></div>
+<p>For a pilot or early access, email <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p>
+
+<!-- ============================================================ -->
+<h2 id="limits">18. Known limits in 0.1</h2>
+<ul>
+<li>Snowflake and Oracle are in <b>preview</b>. Their SQL is written to spec, but hasn't been tested on a live account yet. Please report errors.</li>
+<li>Numbers are compared to 6 decimal places (set with <code>numeric_scale</code>), and timestamps to the second unless you set <code>timestamp_precision</code>.</li>
+<li>JSON, array and binary columns are skipped (listed in the report notes).</li>
+<li>See also <a href="#edge">Edge cases</a>.</li>
+<li>Rows are matched only by key. Tables without a reliable key need one built in a <code>query:</code>.</li>
+<li>CSV files are typed by guessing. Use Parquet when you can.</li>
+</ul>
+</article>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>ParityHawk 0.1.0 · MIT licence</span>
+    <span><a href="./">Home</a> · <a href="sample-report.html">Sample report</a> · <a href="https://github.com/chetan864/parityhawk">GitHub</a> · <a href="https://pypi.org/project/parityhawk/">PyPI</a></span>
+  </div>
+</footer>
+</body>
+</html>

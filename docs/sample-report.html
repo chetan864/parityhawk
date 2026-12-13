@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
+<meta http-equiv='Content-Security-Policy' content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>ParityHawk report: sales_fact demo</title><style>
+:root{--ink:#1d2a33;--muted:#5b6b76;--line:#d9e1e6;--ok:#1f7a4d;--warn:#946200;--bad:#b3261e;--bg:#f6f8f9}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 10px}
+.meta{color:var(--muted);font-size:13px;word-break:break-word}
+.verdict{border-radius:10px;padding:16px 18px;margin:18px 0;border:2px solid}
+.verdict b{font-size:20px;display:block}
+.MATCH{border-color:var(--ok);background:#eaf6ef}.EXPLAINED{border-color:var(--warn);background:#fff6df}.MISMATCH{border-color:var(--bad);background:#fdecea}
+.kpis{display:flex;flex-wrap:wrap;gap:10px}.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:150px}
+.kpi span{display:block;color:var(--muted);font-size:12px}.kpi strong{font-size:19px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);font-size:13.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#eef2f4;font-weight:600}
+td.v{font-family:ui-monospace,Consolas,monospace;white-space:pre}
+.group{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:2px 9px;margin-left:6px;border:1px solid}
+.t-acc{color:var(--ok);border-color:var(--ok)}.t-exp{color:var(--warn);border-color:var(--warn)}.t-bad{color:var(--bad);border-color:var(--bad)}
+.warn{color:var(--muted);font-size:13px}
+footer{margin-top:36px;color:var(--muted);font-size:12px}
+</style></head><body><main><div style='background:#fff1c7;border:1px solid #ecd28e;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px'>Sample report made by <code>parityhawk demo --no-mask</code> on made-up data. Values are shown unmasked here; real reports mask text by default. <a href='index.html'>Back to ParityHawk</a></div>
+<h1>ParityHawk report: sales_fact demo</h1>
+<div class='meta'>Old: sqlite: sales_fact<br>New: duckdb: fct_sales<br>Key: order_id · Run 2026-12-13T10:01:58 · 0.05s · ParityHawk 0.1.0</div>
+<div class='verdict MISMATCH'><b>❌ MISMATCH</b>Some differences have no known cause. Investigate before sign-off.</div>
+<div class='kpis'>
+<div class='kpi'><span>Rows in old</span><strong>2,000</strong></div>
+<div class='kpi'><span>Rows in new</span><strong>2,000</strong></div>
+<div class='kpi'><span>Rows with differences</span><strong>115</strong></div>
+<div class='kpi'><span>Missing in new</span><strong>2</strong></div>
+<div class='kpi'><span>Extra in new</span><strong>2</strong></div>
+</div>
+<h2>Differences and their causes</h2>
+<div class='group'><strong>44 rows · amount: Rounding</strong><span class='tag t-exp'>explained, needs review</span>
+<p>What it is: numbers differ by at most 0.01.<br>Likely cause: The old and new systems round at different steps (for example per line vs on the total).<br>Pattern name (for accept:): <code>rounding</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>45</td><td class='v'>21.65</td><td class='v'>21.66</td><td>diff 0.01</td></tr>
+<tr><td class='v'>90</td><td class='v'>38.3</td><td class='v'>38.31</td><td>diff 0.01</td></tr>
+<tr><td class='v'>135</td><td class='v'>54.95</td><td class='v'>54.96</td><td>diff 0.01</td></tr>
+<tr><td class='v'>180</td><td class='v'>71.6</td><td class='v'>71.61</td><td>diff 0.01</td></tr>
+<tr><td class='v'>225</td><td class='v'>88.25</td><td class='v'>88.26</td><td>diff 0.01</td></tr>
+<tr><td class='v'>270</td><td class='v'>104.9</td><td class='v'>104.91</td><td>diff 0.01</td></tr>
+<tr><td class='v'>315</td><td class='v'>21.55</td><td class='v'>21.56</td><td>diff 0.01</td></tr>
+<tr><td class='v'>360</td><td class='v'>38.2</td><td class='v'>38.21</td><td>diff 0.01</td></tr>
+<tr><td class='v'>405</td><td class='v'>54.85</td><td class='v'>54.86</td><td>diff 0.01</td></tr>
+<tr><td class='v'>450</td><td class='v'>71.5</td><td class='v'>71.51</td><td>diff 0.01</td></tr>
+<tr><td class='v'>495</td><td class='v'>88.15</td><td class='v'>88.16</td><td>diff 0.01</td></tr>
+<tr><td class='v'>540</td><td class='v'>104.8</td><td class='v'>104.81</td><td>diff 0.01</td></tr>
+<tr><td class='v'>585</td><td class='v'>21.45</td><td class='v'>21.46</td><td>diff 0.01</td></tr>
+<tr><td class='v'>630</td><td class='v'>38.1</td><td class='v'>38.11</td><td>diff 0.01</td></tr>
+<tr><td class='v'>675</td><td class='v'>54.75</td><td class='v'>54.76</td><td>diff 0.01</td></tr>
+<tr><td class='v'>720</td><td class='v'>71.4</td><td class='v'>71.41</td><td>diff 0.01</td></tr>
+<tr><td class='v'>765</td><td class='v'>88.05</td><td class='v'>88.06</td><td>diff 0.01</td></tr>
+<tr><td class='v'>810</td><td class='v'>104.7</td><td class='v'>104.71</td><td>diff 0.01</td></tr>
+<tr><td class='v'>855</td><td class='v'>21.35</td><td class='v'>21.36</td><td>diff 0.01</td></tr>
+<tr><td class='v'>900</td><td class='v'>38.0</td><td class='v'>38.01</td><td>diff 0.01</td></tr>
+</table></div>
+</div>
+<div class='group'><strong>40 rows · region: CHAR padding</strong><span class='tag t-exp'>explained, needs review</span>
+<p>What it is: text differs only by trailing spaces.<br>Likely cause: The old column is CHAR(n), which pads with spaces; the new one is VARCHAR.<br>Pattern name (for accept:): <code>padding</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>50</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>100</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>150</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>200</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>250</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>300</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>350</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>400</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>450</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>500</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>550</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>600</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>650</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>700</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>750</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>800</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>850</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>900</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>950</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+<tr><td class='v'>1000</td><td class='v'>&#x27;NY··&#x27;</td><td class='v'>&#x27;NY&#x27;</td><td></td></tr>
+</table></div>
+</div>
+<div class='group'><strong>10 rows · cust_name: Upper/lower case</strong><span class='tag t-exp'>explained, needs review</span>
+<p>What it is: same text, different upper/lower case.<br>Likely cause: One side changes case (common in legacy ETL).<br>Pattern name (for accept:): <code>case</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>3</td><td class='v'>&#x27;customer·3&#x27;</td><td class='v'>&#x27;CUSTOMER·3&#x27;</td><td></td></tr>
+<tr><td class='v'>203</td><td class='v'>&#x27;customer·203&#x27;</td><td class='v'>&#x27;CUSTOMER·203&#x27;</td><td></td></tr>
+<tr><td class='v'>403</td><td class='v'>&#x27;customer·403&#x27;</td><td class='v'>&#x27;CUSTOMER·403&#x27;</td><td></td></tr>
+<tr><td class='v'>603</td><td class='v'>&#x27;customer·103&#x27;</td><td class='v'>&#x27;CUSTOMER·103&#x27;</td><td></td></tr>
+<tr><td class='v'>803</td><td class='v'>&#x27;customer·303&#x27;</td><td class='v'>&#x27;CUSTOMER·303&#x27;</td><td></td></tr>
+<tr><td class='v'>1003</td><td class='v'>&#x27;customer·3&#x27;</td><td class='v'>&#x27;CUSTOMER·3&#x27;</td><td></td></tr>
+<tr><td class='v'>1203</td><td class='v'>&#x27;customer·203&#x27;</td><td class='v'>&#x27;CUSTOMER·203&#x27;</td><td></td></tr>
+<tr><td class='v'>1403</td><td class='v'>&#x27;customer·403&#x27;</td><td class='v'>&#x27;CUSTOMER·403&#x27;</td><td></td></tr>
+<tr><td class='v'>1603</td><td class='v'>&#x27;customer·103&#x27;</td><td class='v'>&#x27;CUSTOMER·103&#x27;</td><td></td></tr>
+<tr><td class='v'>1803</td><td class='v'>&#x27;customer·303&#x27;</td><td class='v'>&#x27;CUSTOMER·303&#x27;</td><td></td></tr>
+</table></div>
+</div>
+<div class='group'><strong>8 rows · note: NULL vs empty text</strong><span class='tag t-exp'>explained, needs review</span>
+<p>What it is: one side is NULL, the other is an empty string.<br>Likely cause: Oracle stores &#x27;&#x27; as NULL; most new platforms keep it as &#x27;&#x27;.<br>Pattern name (for accept:): <code>null_vs_empty</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>7</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>257</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>507</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>757</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>1007</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>1257</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>1507</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+<tr><td class='v'>1757</td><td class='v'>NULL</td><td class='v'>&#x27;&#x27;</td><td></td></tr>
+</table></div>
+</div>
+<div class='group'><strong>7 rows · order_ts: Time-zone shift (new is +5:30 vs old)</strong><span class='tag t-exp'>explained, needs review</span>
+<p>What it is: timestamps differ by an exact number of hours.<br>Likely cause: One side stores local time, the other UTC.<br>Pattern name (for accept:): <code>timezone_shift</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>11</td><td class='v'>&#x27;2026-12-01·00:11:00&#x27;</td><td class='v'>2026-12-01 05:41:00</td><td>new is +5:30 vs old</td></tr>
+<tr><td class='v'>311</td><td class='v'>&#x27;2026-12-01·05:11:00&#x27;</td><td class='v'>2026-12-01 10:41:00</td><td>new is +5:30 vs old</td></tr>
+<tr><td class='v'>611</td><td class='v'>&#x27;2026-12-01·10:11:00&#x27;</td><td class='v'>2026-12-01 15:41:00</td><td>new is +5:30 vs old</td></tr>
+<tr><td class='v'>911</td><td class='v'>&#x27;2026-12-01·15:11:00&#x27;</td><td class='v'>2026-12-01 20:41:00</td><td>new is +5:30 vs old</td></tr>
+<tr><td class='v'>1211</td><td class='v'>&#x27;2026-12-01·20:11:00&#x27;</td><td class='v'>2026-12-02 01:41:00</td><td>new is +5:30 vs old</td></tr>
+<tr><td class='v'>1511</td><td class='v'>&#x27;2026-12-02·01:11:00&#x27;</td><td class='v'>2026-12-02 06:41:00</td><td>new is +5:30 vs old</td></tr>
+<tr><td class='v'>1811</td><td class='v'>&#x27;2026-12-02·06:11:00&#x27;</td><td class='v'>2026-12-02 11:41:00</td><td>new is +5:30 vs old</td></tr>
+</table></div>
+</div>
+<div class='group'><strong>5 rows · product_code: Number written differently</strong><span class='tag t-exp'>explained, needs review</span>
+<p>What it is: same number written differently, e.g. &#x27;007&#x27; vs &#x27;7&#x27;.<br>Likely cause: Leading zeros or decimal places were lost when a column changed type.<br>Pattern name (for accept:): <code>number_format</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>9</td><td class='v'>&#x27;0109&#x27;</td><td class='v'>109</td><td></td></tr>
+<tr><td class='v'>409</td><td class='v'>&#x27;0509&#x27;</td><td class='v'>509</td><td></td></tr>
+<tr><td class='v'>809</td><td class='v'>&#x27;0909&#x27;</td><td class='v'>909</td><td></td></tr>
+<tr><td class='v'>1209</td><td class='v'>&#x27;0409&#x27;</td><td class='v'>409</td><td></td></tr>
+<tr><td class='v'>1609</td><td class='v'>&#x27;0809&#x27;</td><td class='v'>809</td><td></td></tr>
+</table></div>
+</div>
+<div class='group'><strong>2 rows · Row missing in new</strong><span class='tag t-bad'>investigate</span>
+<p>What it is: the row exists in old but not in new.<br>Likely cause: A filter or join in the new pipeline drops these rows.<br>Pattern name (for accept:): <code>missing_in_new</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>997</td><td class='v'>present</td><td class='v'>missing</td><td></td></tr>
+<tr><td class='v'>1994</td><td class='v'>present</td><td class='v'>missing</td><td></td></tr>
+</table></div>
+</div>
+<div class='group'><strong>2 rows · Extra row in new</strong><span class='tag t-bad'>investigate</span>
+<p>What it is: the row exists in new but not in old.<br>Likely cause: The new pipeline adds rows (filter or join differs).<br>Pattern name (for accept:): <code>extra_in_new</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>2001</td><td class='v'>missing</td><td class='v'>present</td><td></td></tr>
+<tr><td class='v'>2002</td><td class='v'>missing</td><td class='v'>present</td><td></td></tr>
+</table></div>
+</div>
+<div class='group'><strong>1 row · amount: Different value</strong><span class='tag t-bad'>investigate</span>
+<p>What it is: values differ and no known pattern fits.<br>Likely cause: A logic difference. Investigate this one.<br>Pattern name (for accept:): <code>value</code></p>
+<div class='scroll'><table><tr><th>Key</th><th>Old</th><th>New</th><th>Note</th></tr>
+<tr><td class='v'>777</td><td class='v'>92.49</td><td class='v'>117.49</td><td>diff 25</td></tr>
+</table></div>
+</div>
+<h2>Level 1: totals (calculated inside each database)</h2><div class='scroll'><table>
+<tr><th>Column</th><th>Measure</th><th>Old</th><th>New</th><th>Same?</th></tr>
+<tr><td>(all)</td><td>rows</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+<tr><td>order_id</td><td>non-NULL values</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+<tr><td>order_id</td><td>sum</td><td class='v'>2,001,000</td><td class='v'>2,002,012</td><td>❌</td></tr>
+<tr><td>order_id</td><td>min</td><td class='v'>1</td><td class='v'>1</td><td>✅</td></tr>
+<tr><td>order_id</td><td>max</td><td class='v'>2,000</td><td class='v'>2,002</td><td>❌</td></tr>
+<tr><td>cust_name</td><td>non-NULL values</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+<tr><td>region</td><td>non-NULL values</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+<tr><td>amount</td><td>non-NULL values</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+<tr><td>amount</td><td>sum</td><td class='v'>106770.0</td><td class='v'>106698.77</td><td>❌</td></tr>
+<tr><td>amount</td><td>min</td><td class='v'>5.04</td><td class='v'>5.04</td><td>✅</td></tr>
+<tr><td>amount</td><td>max</td><td class='v'>104.97</td><td class='v'>117.49</td><td>❌</td></tr>
+<tr><td>order_ts</td><td>non-NULL values</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+<tr><td>note</td><td>non-NULL values</td><td class='v'>200</td><td class='v'>208</td><td>❌</td></tr>
+<tr><td>product_code</td><td>non-NULL values</td><td class='v'>2,000</td><td class='v'>2,000</td><td>✅</td></tr>
+</table></div>
+<h2>Columns compared</h2><div class='scroll'><table><tr><th>Old</th><th>New</th><th>Compared as</th></tr>
+<tr><td>order_id (key)</td><td>order_id</td><td>int</td></tr>
+<tr><td>cust_name</td><td>customer_name</td><td>text</td></tr>
+<tr><td>region</td><td>region</td><td>text</td></tr>
+<tr><td>amount</td><td>amount</td><td>num</td></tr>
+<tr><td>order_ts</td><td>order_ts</td><td>text</td></tr>
+<tr><td>note</td><td>note</td><td>text</td></tr>
+<tr><td>product_code</td><td>product_code</td><td>text</td></tr>
+</table></div>
+<h2>Notes</h2>
+<p class='warn'>Column order_ts changed kind: text in old, ts in new.</p>
+<p class='warn'>Column product_code changed kind: text in old, int in new.</p>
+<footer>Method: direct. Rows pulled to this computer: 4,000. ParityHawk only reads data; it never changes it. Exit code 1.</footer>
+</main></body></html>
