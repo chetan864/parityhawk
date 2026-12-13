@@ -13,4 +13,5 @@ First release (free core).
 - Examples: Airflow DAG, GitHub Actions, Windows Task Scheduler, cron. CI and token-free PyPI publishing workflows.
 - Verdicts MATCH / EXPLAINED / MISMATCH with exit codes for CI.
 - report.html (offline, no scripts), result.json, masking on by default.
+- `pii:` columns: compared by a salted fingerprint computed inside the database; values never leave it, are hidden in reports (including sum/min/max and PII keys), and the salt is kept out of logs.
 - `parityhawk demo`, `init`, `patterns`, `--dry-run`, `--show-sql`.
