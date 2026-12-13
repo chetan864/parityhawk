@@ -167,3 +167,8 @@ footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wr
   h2 { font-size: 25px; }
   .story { font-size: 18px; }
 }
+button.btn { font: inherit; font-weight: 600; cursor: pointer; text-align: center; }
+.plan .btn { display: block; margin-top: 16px; text-align: center; }
+.btn[disabled] { background: #e8eef3; border-color: #c4ced8; color: var(--ink-soft); cursor: default; }
+.btn[disabled]:hover { background: #e8eef3; border-color: #c4ced8; color: var(--ink-soft); }
+.doc code { overflow-wrap: anywhere; }

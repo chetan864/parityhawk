@@ -47,6 +47,7 @@
       <li><a href="#runbooks">10 runbooks</a></li>
       <li><a href="#glossary">Glossary</a></li>
       <li><a href="#faq">FAQ</a></li>
+      <li><a href="#paid">Pro, Team and Enterprise features</a></li>
       <li><a href="#plans">Plans and licences</a></li>
       <li><a href="#limits">Known limits in 0.1</a></li>
     </ol>
@@ -68,7 +69,7 @@
 <h2 id="w">2. What, why, who, where, when, which, how</h2>
 <div class="tbl"><table>
 <tr><th>Question</th><th>Answer</th></tr>
-<tr><td><b>What</b></td><td>An offline tool that checks that a migrated table gives the same answers as the old one, explains every difference in plain English, and (in the coming Team plan) produces auditor-ready sign-off evidence.</td></tr>
+<tr><td><b>What</b></td><td>An offline tool that checks that a migrated table gives the same answers as the old one, explains every difference in plain English, and (with Team) produces auditor-ready sign-off evidence.</td></tr>
 <tr><td><b>Why</b></td><td>You cannot switch off an old system until you <i>prove</i> the new numbers match. Today that means hand-written SQL and spreadsheets. Free tools are tied to one vendor, don't explain why rows differ, and don't produce sign-off evidence.</td></tr>
 <tr><td><b>Who uses it</b></td><td>Data engineers doing the migration.</td></tr>
 <tr><td><b>Who buys it</b></td><td>Migration leads and managers at banks and insurers, and consulting firms running migrations.</td></tr>
@@ -457,11 +458,11 @@ tolerance: {px_close: 0.0001}</code></pre></dd></dl></div>
 
 <div class="recipe" id="uc12"><h3>12. Sign-off pack for auditors</h3><dl>
 <dt>Today (free)</dt><dd>Keep <code>report.html</code> and <code>result.json</code> per table and date, with pair.yml showing every <code>accept:</code> decision and a comment on why. Put them in your change ticket.</dd>
-<dt>Coming in Team</dt><dd>Accept with a named approver and reason, plus a single sign-off report with a tamper-evident fingerprint.</dd></dl></div>
+<dt>With Team</dt><dd><code>parityhawk approve</code> records approver, reason and ticket, and <code>parityhawk signoff</code> builds one pack with a tamper-evident fingerprint (<a href="#paid">details</a>).</dd></dl></div>
 
 <div class="recipe" id="uc13"><h3>13. Progress report for leadership</h3><dl>
 <dt>Today (free)</dt><dd><code>parityhawk run-all pairs</code> gives a summary page with every table's verdict (<a href="#rb-progress">Runbook 7</a>).</dd>
-<dt>Coming in Pro</dt><dd>An offline dashboard: "212 of 300 proven", with history, streaks and an Ask box.</dd></dl></div>
+<dt>With Pro</dt><dd>An offline dashboard: "212 of 300 proven", with history, streaks and an Ask box (<a href="#paid">details</a>).</dd></dl></div>
 
 <!-- ============================================================ -->
 <h2 id="runbooks">14. Ten runbooks</h2>
@@ -541,15 +542,24 @@ The task fails on MISMATCH (1) or EXPLAINED (2) and passes on MATCH (0).</dd>
 <li>Re-run. The verdict becomes MATCH (exit code 0) and the report shows these groups as <b>accepted</b>.</li>
 <li>Attach report.html, result.json and pair.yml to the change ticket.</li>
 </ol></dd>
-<dt>Coming in Team</dt><dd>Approver name, reason and date are recorded by ParityHawk, and a single sign-off report is produced.</dd></dl></div>
+<dt>With Team</dt><dd>Use <code>parityhawk approve … --by "Name" --reason "…" --ticket …</code> instead of editing pair.yml, then <code>parityhawk signoff</code> for the auditor pack (<a href="#paid">details</a>).</dd></dl></div>
 
 <div class="recipe" id="rb-progress"><h3>Runbook 7: Track progress across many tables</h3><dl>
 <dt>Today (free)</dt><dd><pre><code>parityhawk run-all pairs --out reports</code></pre>
 Open <code>reports\summary.html</code>: one line per table, with its verdict and a link to its report. See <a href="#auto">Automations</a>.</dd>
-<dt>Coming in Pro</dt><dd><code>parityhawk dashboard --plan pairs</code>: an offline page with "212 of 300 proven", tables by day, MATCH streaks for parallel runs, and an Ask box ("which tables are still open?"). Plus <code>parityhawk progress</code>, <code>history</code> and <code>ask</code> in the terminal.</dd></dl></div>
+<dt>With Pro</dt><dd><code>parityhawk dashboard --plan pairs</code>: an offline page with "212 of 300 proven", tables by day, MATCH streaks for parallel runs, and an Ask box ("which tables are still open?"). Plus <code>parityhawk progress</code>, <code>history</code> and <code>ask</code> in the terminal.</dd></dl></div>
 
-<div class="recipe" id="rb-licence"><h3>Runbook 8: Activate your licence (Pro, Team, Enterprise)</h3>
-<p>Paid plans are coming soon. When they launch, you'll receive a licence key by email and activate it with one command. This runbook will then list the exact steps. The free core never needs a key.</p></div>
+<div class="recipe" id="rb-licence"><h3>Runbook 8: Activate your licence (Pro, Team, Enterprise)</h3><dl>
+<dt>When</dt><dd>Right after buying: your email has a key starting with <code>PRK1.</code> and a file <code>parityhawk_pro-….whl</code>.</dd>
+<dt>Steps</dt><dd><ol>
+<li>Save the attached file, for example to Downloads.</li>
+<li><code>pip install parityhawk</code> (if you don't have it yet)</li>
+<li><code>pip install "%USERPROFILE%\Downloads\parityhawk_pro-0.3.0-py3-none-any.whl"</code> (Mac/Linux: <code>~/Downloads/…</code>)</li>
+<li><code>parityhawk license activate PRK1....</code> (copy the whole key)</li>
+</ol></dd>
+<dt>What you'll see</dt><dd><code>✅ ParityHawk Team activated for you@bank.com: 10 user(s), expires 2027-12-13.</code></dd>
+<dt>Renewals</dt><dd>Team and Enterprise renew yearly; the new key arrives by email. Run <code>parityhawk license activate</code> with it.</dd>
+<dt>Problems</dt><dd>"not valid": copy the key again in full. "expired": renew, or reply to your licence email.</dd></dl></div>
 
 <div class="recipe" id="rb-trouble"><h3>Runbook 9: Troubleshooting</h3>
 <div class="tbl"><table>
@@ -605,15 +615,53 @@ parityhawk --version</code></pre>
 <details class="faq"><summary>Who builds it?</summary><p>Chetan, a data engineer with 12+ years in regulated banking and streaming environments. Contact: <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p></details>
 
 <!-- ============================================================ -->
+<h2 id="paid">Pro, Team and Enterprise features</h2>
+<p>Paid plans add one package, <code>parityhawk_pro</code>, emailed to you with your licence key. Everything still runs on your computers with no server, no internet and no AI.</p>
+<pre><code>pip install parityhawk
+pip install parityhawk_pro-0.3.0-py3-none-any.whl      (the file from your email)
+parityhawk license activate PRK1....
+parityhawk license                                       (shows plan, users and expiry)</code></pre>
+<h3>Pro: see progress and get leads</h3>
+<div class="tbl"><table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>parityhawk dashboard --plan pairs</code></td><td>An offline HTML page: "212 of 300 proven", tables by day, MATCH streaks for parallel runs, tables never run, and an Ask box</td></tr>
+<tr><td><code>parityhawk progress --plan pairs</code></td><td>The same progress in the terminal</td></tr>
+<tr><td><code>parityhawk history sales_fact</code></td><td>Every past run of one table, with open causes and hints</td></tr>
+<tr><td><code>parityhawk ask which tables are still open</code></td><td>Plain questions, rule-based answers, with the command to dig deeper</td></tr>
+<tr><td>Root-cause hints (automatic)</td><td>In every report: "every difference is exactly +25.00", "new = old × 1.1 (an FX rate?)", "100% of the rows missing in new have status = 'CANCELLED'"</td></tr>
+</table></div>
+<p>Every <code>compare</code> and <code>run-all</code> is recorded once a licence is active. The history keeps summaries only, never row values, in <code>~/.parityhawk</code>, readable only by you.</p>
+<h3>Team: approvals and sign-off</h3>
+<pre><code>parityhawk approve pairs/sales.yml --column region --pattern padding \
+    --reason "Oracle CHAR(4) pads with spaces; agreed with data owner" --by "J Rao" --ticket MIG-142
+parityhawk approvals pairs/sales.yml
+parityhawk signoff --plan pairs --out signoff-2026-12 --by "Chetan"
+parityhawk signoff --verify signoff-2026-12</code></pre>
+<ul>
+<li>An approval is saved next to the pair file (<code>sales.approvals.yml</code>), so it can live in git and be reviewed. Approved differences count as accepted, and the report shows who approved them, when, why and the ticket. Add <code>--expires YYYY-MM-DD</code> for temporary approvals.</li>
+<li>The <b>sign-off pack</b> is one folder: <code>signoff.html</code> (every table, its verdict, every approval and signature lines), each table's report and result, and <code>manifest.json</code> with a SHA-256 of every file plus one fingerprint. <code>--verify</code> reports any file changed, removed or added after sign-off. Put the fingerprint in your change ticket.</li>
+</ul>
+<h3>Enterprise: start 300 tables in minutes</h3>
+<pre><code>parityhawk import powercenter export.xml --out pairs --old-type oracle --new-type snowflake
+parityhawk import autosys jobs.jil --out pairs        (then fill in pairs/mapping.csv)
+parityhawk import mapping pairs/mapping.csv --out pairs</code></pre>
+<ul>
+<li><b>PowerCenter:</b> export a folder or workflow as XML from Repository Manager. You get one pair file per target table, with the key taken from its primary-key fields, plus <code>plan.txt</code> for the dashboard. Targets without a primary key are listed for you to complete.</li>
+<li><b>Autosys:</b> export with <code>autorep -J ALL -q &gt; jobs.jil</code>. You get a job list (the progress plan) and <code>mapping.csv</code> to fill in with old table, new table and key; <code>import mapping</code> then writes the pair files.</li>
+<li>Generated files use <code>${ENV_VAR}</code> placeholders for every connection setting, never passwords. XML with custom entities is refused (a protection against XML attacks).</li>
+<li>Unlimited users in your organisation, and priority email support.</li>
+</ul>
+
+<!-- ============================================================ -->
 <h2 id="plans">17. Plans and licences</h2>
 <div class="tbl"><table>
 <tr><th>Plan</th><th>For</th><th>Includes</th><th>Price</th></tr>
 <tr><td><b>Free</b></td><td>The engineer trying it</td><td>Compare, explain, report.html, result.json, CI exit codes</td><td>$0 (MIT)</td></tr>
-<tr><td><b>Pro</b> (coming)</td><td>One engineer or a small team</td><td>Free + offline progress dashboard, Ask box, run history and root-cause hints (statistics, no AI)</td><td>$499 one-time</td></tr>
-<tr><td><b>Team</b> (coming)</td><td>A migration team of up to 10</td><td>Pro + accept with approver, auditor sign-off report</td><td>$2,490 / year</td></tr>
-<tr><td><b>Enterprise</b> (coming)</td><td>Banks and consultancies</td><td>Team + unlimited users, PowerCenter/Autosys import, priority support</td><td>$9,900 / year</td></tr>
+<tr><td><b>Pro</b></td><td>One person</td><td>Free + offline progress dashboard, Ask box, run history and root-cause hints (statistics, no AI)</td><td>$499 one-time</td></tr>
+<tr><td><b>Team</b></td><td>Up to 10 people</td><td>Pro + approvals with approver, reason and ticket, auditor sign-off pack</td><td>$2,490 / year</td></tr>
+<tr><td><b>Enterprise</b></td><td>Unlimited users in one organisation</td><td>Team + PowerCenter/Autosys/CSV import, priority email support</td><td>$9,900 / year</td></tr>
 </table></div>
-<p>For a pilot or early access, email <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p>
+<p>Buy from the <a href="./#plans">plans section</a>; checkout is handled by Paddle, our Merchant of Record. See the <a href="terms.html">terms</a>, <a href="refund.html">refund policy</a> (30 days) and <a href="privacy.html">privacy policy</a>. For a pilot, email <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p>
 
 <!-- ============================================================ -->
 <h2 id="limits">18. Known limits in 0.1</h2>

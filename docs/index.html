@@ -185,25 +185,54 @@ parityhawk demo</code></pre>
     <h2>Plans</h2>
     <div class="plans">
       <div class="plan free"><b>Free</b><div class="price">$0</div><span class="muted">Open source (MIT)</span>
-        <ul><li>Compare any two sources</li><li>Totals and drill-down</li><li>Plain-English explanations</li><li>report.html, result.json, CI exit codes</li></ul></div>
-      <div class="plan"><b>Pro</b><div class="price">$499 <small>one-time</small></div><span class="soon">Coming soon</span>
-        <ul><li>Everything in Free</li><li>Offline progress dashboard: "212 of 300 proven"</li><li>Root-cause hints, e.g. "92% of missing rows have status = CANCELLED"</li><li>Ask box and run history</li></ul></div>
-      <div class="plan"><b>Team</b><div class="price">$2,490 <small>/ year</small></div><span class="soon">Coming soon</span>
-        <ul><li>Everything in Pro, up to 10 users</li><li>Accept differences with reason and approver</li><li>Auditor-ready sign-off report</li></ul></div>
-      <div class="plan"><b>Enterprise</b><div class="price">$9,900 <small>/ year</small></div><span class="soon">Coming soon</span>
-        <ul><li>Everything in Team, unlimited users</li><li>Import PowerCenter and Autosys job lists</li><li>Priority support</li></ul></div>
+        <ul><li>Compare any two sources</li><li>Totals and drill-down</li><li>Plain-English explanations</li><li>Reports, CI exit codes, run-all, alerts</li></ul>
+        <a class="btn" style="margin-top:auto" href="guide.html#install">Install free</a></div>
+      <div class="plan"><b>Pro</b><div class="price">$499 <small>one-time</small></div><span class="muted">1 person</span>
+        <ul><li>Everything in Free</li><li>Offline progress dashboard: "212 of 300 proven"</li><li>Root-cause hints, e.g. "92% of missing rows have status = CANCELLED"</li><li>Ask box and run history</li></ul>
+        <button class="btn primary buy" style="margin-top:auto" data-plan="pro" disabled>Coming soon</button></div>
+      <div class="plan"><b>Team</b><div class="price">$2,490 <small>/ year</small></div><span class="muted">Up to 10 people</span>
+        <ul><li>Everything in Pro</li><li>Approve differences with name, reason and ticket</li><li>Auditor-ready sign-off pack with tamper-evident fingerprint</li></ul>
+        <button class="btn primary buy" style="margin-top:auto" data-plan="team" disabled>Coming soon</button></div>
+      <div class="plan"><b>Enterprise</b><div class="price">$9,900 <small>/ year</small></div><span class="muted">Unlimited users</span>
+        <ul><li>Everything in Team</li><li>Import PowerCenter XML and Autosys JIL to create pair files</li><li>Priority email support</li></ul>
+        <button class="btn primary buy" style="margin-top:auto" data-plan="enterprise" disabled>Coming soon</button></div>
     </div>
-    <p class="muted" style="margin-top:14px">Interested in Pro, Team or Enterprise, or want to run a pilot? Email <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p>
+    <p class="muted" style="margin-top:14px">Secure checkout by Paddle. Team and Enterprise renew yearly; cancel any time. 30-day money-back guarantee. Questions or a pilot? Email <a href="mailto:chetan.vs9202@gmail.com">chetan.vs9202@gmail.com</a>.</p>
   </div>
 </section>
 </main>
 
 <footer class="site">
   <div class="wrap">
-    <span>ParityHawk 0.1.0 · MIT licence</span>
-    <span><a href="guide.html">User guide</a> · <a href="guide.html#faq">FAQ</a> · <a href="guide.html#security">Security</a> · <a href="https://github.com/chetan864/parityhawk">GitHub</a> · <a href="https://pypi.org/project/parityhawk/">PyPI</a></span>
+    <span>ParityHawk is made by Chetan Kakkireni, Hyderabad, India. Orders are processed by our online reseller Paddle.com, the Merchant of Record for all orders.</span>
+    <span><a href="guide.html">User guide</a> · <a href="guide.html#faq">FAQ</a> · <a href="guide.html#security">Security</a> · <a href="https://github.com/chetan864/parityhawk">GitHub</a> · <a href="https://pypi.org/project/parityhawk/">PyPI</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refunds</a> · <a href="privacy.html">Privacy</a></span>
   </div>
 </footer>
 <script src="replay.js"></script>
+<script>
+// Paddle checkout. Fill in the price IDs when the products exist in Paddle; until then the buttons say "Coming soon".
+const PADDLE = {
+  environment: "production",
+  clientToken: "live_3f684c9b0d9857a687e3baec10d",
+  prices: { pro: "pri_01m9q5t86vwekbj275q6zwjeyf", team: "pri_01m9q5v4ktpt54j5smqfa9metr", enterprise: "pri_01m9q5w0xjpbd9xjprgw31kj4g" },
+};
+(function () {
+  const buttons = document.querySelectorAll(".buy");
+  if (!PADDLE.clientToken || !Object.values(PADDLE.prices).every(Boolean)) return;
+  const label = { pro: "Buy Pro", team: "Buy Team", enterprise: "Buy Enterprise" };
+  const s = document.createElement("script");
+  s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+  s.onload = () => {
+    if (PADDLE.environment === "sandbox") Paddle.Environment.set("sandbox");
+    Paddle.Initialize({ token: PADDLE.clientToken });
+    buttons.forEach((b) => {
+      b.disabled = false;
+      b.textContent = label[b.dataset.plan];
+      b.addEventListener("click", () => Paddle.Checkout.open({ items: [{ priceId: PADDLE.prices[b.dataset.plan], quantity: 1 }] }));
+    });
+  };
+  document.head.append(s);
+})();
+</script>
 </body>
 </html>
