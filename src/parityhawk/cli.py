@@ -46,6 +46,7 @@ key: order_id             # column(s) that identify one row; a list for several
 # Optional:
 # columns: [order_id, amount, region]   # compare only these (default: all)
 # exclude: [load_ts, etl_batch_id]      # skip these
+# pii: [ssn, pan_no, email]             # fingerprint only: values never leave the database
 # map:                                  # renamed columns, old: new
 #   cust_nm: customer_name
 # tolerance:                            # numbers allowed to differ this much

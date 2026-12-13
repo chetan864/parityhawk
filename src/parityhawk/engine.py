@@ -12,7 +12,9 @@ Steps:
 """
 
 import datetime as _dt
+import hashlib
 import re
+import secrets
 import time
 from decimal import Decimal
 
@@ -175,6 +177,7 @@ class Side:
         self.src = None
         self.cols = {}  # lower name -> (real name, kind)
         self.order = []
+        self.redact = ""  # per-run PII salt, kept out of logs
 
     def describe(self):
         c = self.cfg
@@ -191,7 +194,7 @@ class Side:
         self.src = self.d.source(self.cfg)
 
     def run(self, sql, heavy=True):
-        self.log.append((self.label, sql))
+        self.log.append((self.label, sql.replace(self.redact, "<salt>") if self.redact else sql))
         cur = self.conn.cursor()
         cur.execute(sql)
         rows = cur.fetchall()
@@ -237,10 +240,10 @@ class Side:
 # ---------------------------------------------------------------- plan
 
 class Col:
-    def __init__(self, label, old, new, kind, old_kind, new_kind, is_key, tol):
+    def __init__(self, label, old, new, kind, old_kind, new_kind, is_key, tol, pii=False):
         self.label, self.old, self.new = label, old, new
         self.kind, self.old_kind, self.new_kind = kind, old_kind, new_kind
-        self.is_key, self.tol = is_key, tol
+        self.is_key, self.tol, self.pii = is_key, tol, pii
 
 
 def build_plan(cfg, old, new):
@@ -249,6 +252,10 @@ def build_plan(cfg, old, new):
     exclude = {c.lower() for c in cfg["exclude"]}
     keys = [k.lower() for k in cfg["key"]]
     tol = {str(k).lower(): v for k, v in cfg["tolerance"].items()}
+    pii = {c.lower() for c in cfg.get("pii", [])}
+    for c in sorted(pii):
+        if c not in old.cols:
+            raise CompareError(f"pii column '{c}' is not in old ({old.describe()}).")
 
     wanted = [c.lower() for c in cfg["columns"]] if cfg["columns"] else [n.lower() for n in old.order]
     for k in keys:
@@ -280,7 +287,7 @@ def build_plan(cfg, old, new):
             continue
         if "unknown" not in (okind, nkind) and okind != nkind and {okind, nkind} != {"ts", "tstz"}:
             issues["kind_changes"].append({"column": oname, "old": okind, "new": nkind})
-        plan.append(Col(oname, oname, nname, kind, okind, nkind, w in keys, tol.get(w)))
+        plan.append(Col(oname, oname, nname, kind, okind, nkind, w in keys, tol.get(w), w in pii))
 
     if not cfg["columns"]:
         for low, (n, _) in new.cols.items():
@@ -294,13 +301,15 @@ def build_plan(cfg, old, new):
 # ---------------------------------------------------------------- SQL
 
 class Sql:
-    def __init__(self, side, plan, which, scale, ts_prec=0):
+    def __init__(self, side, plan, which, scale, ts_prec=0, salt=""):
         d = side.d
         self.side, self.d = side, d
         names = [getattr(c, which) for c in plan]
-        self.cols = [d.q(n) for n in names]
         norms = [d.norm(d.q(getattr(c, which)), c.kind, scale, getattr(c, which + "_kind"), ts_prec)
                  for c in plan]
+        # PII columns: only a salted fingerprint ever leaves the database, never the value.
+        norms = [d.md5(f"{d.lit(salt)} || {n}") if c.pii else n for n, c in zip(norms, plan)]
+        self.cols = [norms[i] if c.pii else d.q(n) for i, (n, c) in enumerate(zip(names, plan))]
         self.norms = norms
         self.keystr = d.concat([n for n, c in zip(norms, plan) if c.is_key])
         self.rowstr = d.concat(norms)
@@ -410,15 +419,21 @@ def compare(cfg, dry_run=False):
         res["columns"] = [{"name": c.label, "new_name": c.new, "kind": c.kind, "key": c.is_key}
                           for c in plan]
         tp = int(opts["timestamp_precision"])
+        salt = secrets.token_hex(8) if any(c.pii for c in plan) else ""
+        if salt:
+            old.redact = new.redact = salt
+            cfg = dict(cfg, _pii_null=hashlib.md5((salt + NULL_TOKEN).encode()).hexdigest())
+            res["pii"] = [c.label for c in plan if c.pii]
         try:
-            so, sn = Sql(old, plan, "old", scale, tp), Sql(new, plan, "new", scale, tp)
+            so, sn = Sql(old, plan, "old", scale, tp, salt), Sql(new, plan, "new", scale, tp, salt)
         except ValueError as e:
             raise CompareError(str(e))
 
         if dry_run:
+            hide = (lambda q: q.replace(salt, "<salt>")) if salt else (lambda q: q)
             res["dry_run"] = {
-                "old": [so.totals(plan, "old", opts["check_duplicates"]), so.level1(opts["buckets"])],
-                "new": [sn.totals(plan, "new", opts["check_duplicates"]), sn.level1(opts["buckets"])],
+                "old": [hide(so.totals(plan, "old", opts["check_duplicates"])), hide(so.level1(opts["buckets"]))],
+                "new": [hide(sn.totals(plan, "new", opts["check_duplicates"])), hide(sn.level1(opts["buckets"]))],
             }
             res["seconds"] = round(time.monotonic() - t0, 2)
             res["queries"] = log
@@ -447,6 +462,8 @@ def compare(cfg, dry_run=False):
                     eq = (vo is None and vn is None) or (
                         vo is not None and vn is not None and
                         round(Decimal(str(vo)), scale) == round(Decimal(str(vn)), scale))
+                    if c.pii:
+                        vo = vn = "(hidden: pii)"
                     totals.append({"column": c.label, "measure": label, "old": _jsonable(vo),
                                    "new": _jsonable(vn), "equal": eq})
         res["totals"] = totals
@@ -550,6 +567,10 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
     n = len(plan)
     key_idx = [i for i, c in enumerate(plan) if c.is_key]
     sample = int(cfg["options"]["sample"])
+    pii_null = cfg.get("_pii_null")
+
+    def isnull(i, v):
+        return v == (pii_null if plan[i].pii else NULL_TOKEN)
 
     def index(rows):
         out = {}
@@ -576,13 +597,14 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
             g["examples"].append({"key": key, "old": o, "new": nv, "note": detail})
 
     def keyshow(raws):
-        return ", ".join(show(raws[i], mask and isinstance(raws[i], str)) for i in key_idx)
+        return ", ".join("(hidden: pii)" if plan[i].pii else show(raws[i], mask and isinstance(raws[i], str))
+                         for i in key_idx)
 
     rows_diff = missing = extra = dups = nullk = 0
     for k in sorted(set(io) | set(inew), key=lambda x: (len(x), x)):
         a, b = io.get(k, []), inew.get(k, [])
         first = (a or b)[0]
-        if any(first[0][i] == NULL_TOKEN for i in key_idx):
+        if any(isnull(i, first[0][i]) for i in key_idx):
             if sorted(tuple(r[0]) for r in a) != sorted(tuple(r[0]) for r in b):
                 nullk += 1
                 rows_diff += 1
@@ -607,7 +629,13 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
         (no, ro), (nn, rn) = a[0], b[0]
         changed = False
         for i, c in enumerate(plan):
-            if no[i] != nn[i]:
+            if no[i] != nn[i] and c.pii:
+                changed = True
+                o_null, n_null = isnull(i, no[i]), isnull(i, nn[i])
+                pattern = "null_vs_value" if o_null != n_null else "pii_value"
+                add(c.label, pattern, keyshow(ro), "NULL" if o_null else "(hidden)",
+                    "NULL" if n_null else "(hidden)", nk=k)
+            elif no[i] != nn[i]:
                 changed = True
                 vo = None if no[i] == NULL_TOKEN else ro[i]
                 vn = None if nn[i] == NULL_TOKEN else rn[i]
@@ -658,6 +686,9 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
         res["warnings"].append("Not compared (JSON, array or binary columns): " + ", ".join(issues["skipped"]))
     for kc in issues["kind_changes"]:
         res["warnings"].append(f"Column {kc['column']} changed kind: {kc['old']} in old, {kc['new']} in new.")
+    if res.get("pii"):
+        res["warnings"].append("PII columns compared by fingerprint only; their values never left the "
+                               "database and are not in this report: " + ", ".join(res["pii"]))
     if mask:
         res["warnings"].append("Text values are masked in this report. Use --no-mask to show them.")
 

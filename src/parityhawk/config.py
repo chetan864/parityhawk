@@ -108,6 +108,7 @@ def load(path, overrides=None):
         "key": _names(raw.get("key"), "key"),
         "columns": _names(raw.get("columns"), "columns"),
         "exclude": _names(raw.get("exclude"), "exclude"),
+        "pii": _names(raw.get("pii"), "pii"),
         "map": raw.get("map") or {},
         "tolerance": raw.get("tolerance") or {},
         "accept": raw.get("accept") or [],
