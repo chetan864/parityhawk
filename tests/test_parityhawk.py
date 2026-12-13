@@ -605,3 +605,48 @@ pii: [ssn, email]
     g = groups(compare(load(p)))
     assert g[("ssn", "pii_value")] == 1 and g[("email", "null_vs_value")] == 1
     assert g[("bal", "value")] == 1
+
+
+# ------------------------------------------------------------ encryption
+
+def _pg_pair(tmp_path, sslmode, extra=""):
+    conn = _pg()
+    conn.autocommit = True
+    cur = conn.cursor()
+    cur.execute("DROP TABLE IF EXISTS ph_enc")
+    cur.execute("CREATE TABLE ph_enc AS SELECT 1 AS id, 'x' AS v")
+    conn.close()
+    os.environ["PH_PG_PW"] = "ph"
+    return write_pair(str(tmp_path), f"""
+old: {{type: postgres, table: ph_enc, connect: {{host: localhost, user: ph, password: "${{PH_PG_PW}}", dbname: phtest, sslmode: {sslmode}}}}}
+new: {{type: postgres, table: ph_enc, connect: {{host: localhost, user: ph, password: "${{PH_PG_PW}}", dbname: phtest, sslmode: {sslmode}}}}}
+key: id
+{extra}""")
+
+
+@pytest.mark.skipif(_pg() is None, reason="no local Postgres")
+def test_plain_connection_warns_and_require_stops(tmp_path):
+    res = compare(load(_pg_pair(tmp_path, "disable")))
+    assert res["old"]["encrypted"] is False
+    assert any("not encrypted" in w for w in res["warnings"])
+    p = _pg_pair(tmp_path, "disable", "options: {require_encryption: true}")
+    with pytest.raises(Exception, match="not encrypted"):
+        compare(load(p))
+
+
+@pytest.mark.skipif(_pg() is None or not _pg().pgconn.ssl_in_use, reason="no local Postgres with TLS")
+def test_tls_connection_passes_require(tmp_path):
+    res = compare(load(_pg_pair(tmp_path, "require", "options: {require_encryption: true}")))
+    assert res["old"]["encrypted"] is True and res["verdict"] == "MATCH"
+    assert not any("not encrypted" in w for w in res["warnings"])
+
+
+def test_local_files_need_no_tls_and_outputs_are_private(demo, tmp_path):
+    res = compare(load(demo, {"require_encryption": True}))
+    assert res["old"]["encrypted"] is None
+    from parityhawk.report import write
+    hp, jp = write(res, str(tmp_path / "out"))
+    if os.name == "posix":
+        assert oct(os.stat(hp).st_mode & 0o777) == "0o600"
+        assert oct(os.stat(jp).st_mode & 0o777) == "0o600"
+        assert oct(os.stat(str(tmp_path / "out")).st_mode & 0o777) == "0o700"
