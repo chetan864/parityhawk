@@ -504,3 +504,104 @@ def test_no_alert_on_match(tmp_path):
     # unreachable URL: must not be called for MATCH, and must never crash
     assert cli.main(["compare", p, "--notify", "http://127.0.0.1:9/x"]) == 0
     assert cli.main(["compare", p, "--notify", "http://127.0.0.1:9/x", "--notify-on", "always"]) == 0
+
+
+# ------------------------------------------------------------ PII fingerprint-only mode
+
+PII_OLD = [(1, '123-45-6789', 'asha@x.com', 100.5), (2, '987-65-4321', 'ravi@x.com', 200.0),
+           (3, '555-55-5555', None, 300.0), (4, '111-22-3333', 'mina@x.com', 400.0)]
+PII_NEW = [(1, '123-45-6789', 'asha@x.com', 100.5), (2, '987-65-0000', 'ravi@x.com', 200.0),
+           (3, '555-55-5555', 'new@x.com', 300.0), (4, '111-22-3333', 'mina@x.com', 401.0)]
+
+
+def _pii_tables(tmp_path):
+    for name, rows in (("a", PII_OLD), ("b", PII_NEW)):
+        c = duckdb.connect(str(tmp_path / f"{name}.duckdb"))
+        c.execute("CREATE TABLE t (acct INTEGER, ssn VARCHAR, email VARCHAR, bal DOUBLE)")
+        c.executemany("INSERT INTO t VALUES (?,?,?,?)", rows)
+        c.close()
+        s = sqlite3.connect(str(tmp_path / f"{name}.db"))
+        s.execute("CREATE TABLE t (acct INTEGER, ssn TEXT, email TEXT, bal REAL)")
+        s.executemany("INSERT INTO t VALUES (?,?,?,?)", rows)
+        s.commit()
+        s.close()
+
+
+@pytest.mark.parametrize("new", ["{type: duckdb, path: b.duckdb, table: t}", "{type: sqlite, path: b.db, table: t}"])
+@pytest.mark.parametrize("direct", [100000, 1])
+def test_pii_values_never_leave_the_database(tmp_path, new, direct):
+    _pii_tables(tmp_path)
+    p = write_pair(str(tmp_path), f"""
+old: {{type: duckdb, path: a.duckdb, table: t}}
+new: {new}
+key: acct
+pii: [ssn, email, bal]
+""")
+    res = compare(load(p, {"direct_limit": direct, "mask": False}))
+    g = groups(res)
+    assert g[("ssn", "pii_value")] == 1
+    assert g[("email", "null_vs_value")] == 1
+    assert g[("bal", "pii_value")] == 1
+    assert res["pii"] == ["ssn", "email", "bal"]
+    dump = json.dumps(res, default=str) + html_report(res)
+    for secret in ("987-65", "123-45", "new@x.com", "asha", "401", "100.5"):
+        assert secret not in dump, secret
+    assert all(not str(q).count("x.com") for _, q in res["queries"])
+    for t in res["totals"]:
+        if t["column"] == "bal" and t["measure"] in ("sum", "min", "max"):
+            assert t["old"] == "(hidden: pii)"
+
+
+def test_pii_identical_matches_and_key_hidden(tmp_path):
+    _pii_tables(tmp_path)
+    p = write_pair(str(tmp_path), """
+old: {type: duckdb, path: a.duckdb, table: t}
+new: {type: sqlite, path: a.db, table: t}
+key: ssn
+pii: [ssn, email]
+""")
+    assert compare(load(p))["verdict"] == "MATCH"
+    p = write_pair(str(tmp_path), """
+old: {type: duckdb, path: a.duckdb, table: t}
+new: {type: duckdb, path: b.duckdb, table: t}
+key: ssn
+pii: [ssn]
+""")
+    res = compare(load(p, {"mask": False}))
+    keys = [e["key"] for g in res["groups"] for e in g["examples"]]
+    assert keys and all(k == "(hidden: pii)" for k in keys)
+    assert "987-65" not in json.dumps(res, default=str)
+
+
+def test_pii_unknown_column_is_an_error(tmp_path):
+    _pii_tables(tmp_path)
+    p = write_pair(str(tmp_path), """
+old: {type: duckdb, path: a.duckdb, table: t}
+new: {type: duckdb, path: b.duckdb, table: t}
+key: acct
+pii: [pan]
+""")
+    with pytest.raises(Exception, match="pii column 'pan'"):
+        compare(load(p))
+
+
+@pytest.mark.skipif(_pg() is None, reason="no local Postgres")
+def test_pii_postgres_vs_duckdb(tmp_path):
+    _pii_tables(tmp_path)
+    conn = _pg()
+    conn.autocommit = True
+    cur = conn.cursor()
+    cur.execute("DROP TABLE IF EXISTS ph_pii")
+    cur.execute("CREATE TABLE ph_pii (acct INT, ssn TEXT, email TEXT, bal DOUBLE PRECISION)")
+    cur.executemany("INSERT INTO ph_pii VALUES (%s,%s,%s,%s)", PII_OLD)
+    conn.close()
+    os.environ["PH_PG_PW"] = "ph"
+    p = write_pair(str(tmp_path), """
+old: {type: postgres, table: ph_pii, connect: {host: localhost, user: ph, password: "${PH_PG_PW}", dbname: phtest}}
+new: {type: duckdb, path: b.duckdb, table: t}
+key: acct
+pii: [ssn, email]
+""")
+    g = groups(compare(load(p)))
+    assert g[("ssn", "pii_value")] == 1 and g[("email", "null_vs_value")] == 1
+    assert g[("bal", "value")] == 1
