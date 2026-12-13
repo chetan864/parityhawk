@@ -1,0 +1,20 @@
+# Copy to .github/workflows/parity.yml in YOUR data repo (dbt project etc.).
+# Fails the pull request when the model output changes unexpectedly.
+name: Parity check
+on: [pull_request]
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install "parityhawk[snowflake]"
+      - run: parityhawk run-all parity/pairs --out parity-report
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: parity-report, path: parity-report}

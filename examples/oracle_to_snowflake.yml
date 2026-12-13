@@ -1,0 +1,17 @@
+name: sales_fact
+old:
+  type: oracle
+  connect: {user: "${ORACLE_USER}", password: "${ORACLE_PASSWORD}", dsn: "legacy-host:1521/ORCL"}
+  table: SALES.SALES_FACT
+  where: "business_date = DATE '${RUN_DATE}'"
+new:
+  type: snowflake
+  connect: {account: "${SNOWFLAKE_ACCOUNT}", user: "${SNOWFLAKE_USER}", password: "${SNOWFLAKE_PASSWORD}",
+            warehouse: MIGRATION_WH, database: ANALYTICS, schema: MARTS}
+  table: FCT_SALES
+  where: "business_date = '${RUN_DATE}'"
+key: order_id
+exclude: [etl_batch_id, dbt_updated_at]
+map: {cust_nm: customer_name}
+accept:
+  region: [padding]     # CHAR(4) in Oracle. Agreed with data owner, ticket MIG-142

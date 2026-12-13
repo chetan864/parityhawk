@@ -1,0 +1,4 @@
+name: customer_extracts
+old: {type: file, path: old_customer_extract.csv}
+new: {type: file, path: new_customer_extract.csv}
+key: customer_id

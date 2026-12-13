@@ -1,0 +1,2 @@
+# crontab -e   (runs 06:00 every day, compares yesterday's business date)
+0 6 * * * RUN_DATE=$(date -d yesterday +\%F) parityhawk run-all /opt/parity/pairs --out /opt/parity/reports/$(date -d yesterday +\%F) >> /opt/parity/cron.log 2>&1
