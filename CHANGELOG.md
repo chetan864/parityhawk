@@ -14,4 +14,5 @@ First release (free core).
 - Verdicts MATCH / EXPLAINED / MISMATCH with exit codes for CI.
 - report.html (offline, no scripts), result.json, masking on by default.
 - `pii:` columns: compared by a salted fingerprint computed inside the database; values never leave it, are hidden in reports (including sum/min/max and PII keys), and the salt is kept out of logs.
+- Encryption checks: each run records whether the database connection is TLS-encrypted and warns if not; `options.require_encryption: true` stops instead. Reports and summaries are written owner-only (700/600).
 - `parityhawk demo`, `init`, `patterns`, `--dry-run`, `--show-sql`.

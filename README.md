@@ -48,7 +48,7 @@ Plus `report.html` to share and `result.json` plus an exit code for CI and Airfl
 
 * **Read-only.** ParityHawk only runs `SELECT`. Connections are opened read-only where the database allows it.
 * **Big tables.** Each database returns one fingerprint per group of keys. Only groups that differ are drilled into, so TB tables do not get copied.
-* **Private.** Only totals, fingerprints and the differing rows reach your machine. Text values are masked in reports by default. Columns listed under `pii:` (SSN, PAN, email…) are compared by a salted fingerprint inside the database, so their values never leave it at all.
+* **Private.** Only totals, fingerprints and the differing rows reach your machine. Text values are masked in reports by default. Columns listed under `pii:` (SSN, PAN, email…) are compared by a salted fingerprint inside the database, so their values never leave it at all. ParityHawk checks that database connections are TLS-encrypted (`require_encryption: true` makes it mandatory) and writes reports readable by your user only.
 
 ## Your first real comparison
 
