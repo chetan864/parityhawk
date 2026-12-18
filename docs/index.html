@@ -7,6 +7,15 @@
 <meta name="description" content="ParityHawk compares old and new tables after a data migration, finds every row that differs and explains why in plain English. Offline, read-only, free core.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='11' height='20' rx='2' fill='%23102236'/%3E%3Crect x='18' y='6' width='11' height='20' rx='2' fill='%23102236'/%3E%3Cpath d='M9 16l5 5 10-12' stroke='%230b7a55' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+.uc-sec .uc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:18px}
+.uc-sec .uc-card{border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:12px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:8px}
+.uc-sec .uc-card h3{margin:0;font-size:1.08rem;line-height:1.3}
+.uc-sec .uc-card p{margin:0;line-height:1.5}
+.uc-sec .uc-tag{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.uc-sec .uc-src{font-size:.85rem;opacity:.8;margin-top:auto;padding-top:6px}
+.uc-sec .uc-note{font-size:.92rem;opacity:.85;margin-top:6px}
+</style>
 </head>
 <body>
 <header class="top">
@@ -17,6 +26,7 @@
     </a>
     <nav aria-label="Main">
       <a href="#how">How it works</a>
+      <a href="#use-cases">Use cases</a>
       <a href="#demo">Demo</a>
       <a href="#plans">Plans</a>
       <a href="guide.html">User guide</a>
@@ -101,6 +111,37 @@ parityhawk demo</code></pre>
       <div class="stat"><strong>Mar 2027</strong><p>Paid extended support for Informatica PowerCenter 10.5 ends. Standard support already ended on 31 March 2026, so thousands of teams must migrate and prove the numbers match.</p><a href="https://www.ksolves.com/blog/big-data/powercenter-end-of-support-what-has-changed-and-your-five-options">Source</a></div>
     </div>
     <p class="muted" style="margin-top:18px">One wrong cent across a million accounts is a regulator letter. Proving parity is what lets you switch the old system off.</p>
+  </div>
+</section>
+
+<!-- use cases: real, public problems with sources; not customer stories -->
+<section id="use-cases" class="uc-sec">
+  <div class="wrap">
+<h2>Use cases: the problems ParityHawk is built for</h2>
+<p class="uc-note">Real, public problems ParityHawk is built for, each with its source. These are not customer stories: none of the people or companies named here uses ParityHawk. Sources read on 18 December 2026.</p>
+<div class="uc-grid">
+<article class="uc-card">
+<p class="uc-tag">Silent differences</p>
+<h3>Empty text turns into NULL</h3>
+<p><b>The problem.</b> Oracle's SQL reference says: "The database treats a character value with a length of zero as null." Most newer platforms keep empty text as empty text, so the same column can differ after a migration.</p>
+<p><b>How ParityHawk helps.</b> ParityHawk labels each such row "NULL vs empty text" and gives the cause. It still needs a person to accept it, and the evidence shows who did.</p>
+<p class="uc-src">Source: <a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Nulls.html" rel="noopener">Oracle Database SQL Language Reference, "Nulls"</a>.</p>
+</article>
+<article class="uc-card">
+<p class="uc-tag">Validation by hand</p>
+<h3>Every team writes its own comparison</h3>
+<p><b>The problem.</b> Google's open source blog: "Cross-platform data validation is a non-trivial and time-consuming effort," and "many customers have to build and maintain a custom solution to perform such tasks."</p>
+<p><b>How ParityHawk helps.</b> ParityHawk compares the old and new table inside each database, explains each difference in plain English (rounding, CHAR padding, a time-zone shift), and runs every table nightly with <code>parityhawk run-all</code>.</p>
+<p class="uc-src">Source: <a href="https://opensource.googleblog.com/2021/08/introducing-data-validation-tool.html" rel="noopener">Google Open Source Blog</a>, 10 August 2021.</p>
+</article>
+<article class="uc-card">
+<p class="uc-tag">Forced migrations</p>
+<h3>Support deadlines force the move off PowerCenter</h3>
+<p><b>The problem.</b> Informatica told PowerCenter 10.4 customers that standard support ended on 31 March 2024, with extended support for one more year at extra cost. Teams moving to dbt and Airflow have to show each converted job gives the same numbers.</p>
+<p><b>How ParityHawk helps.</b> Compare each legacy job's output with the new dbt model, accept explained differences with a name and a reason, and keep the record for risk and audit before switching the old job off.</p>
+<p class="uc-src">Source: <a href="https://www.informatica.com/blogs/powercenter-customer-alert-migrate-now-informatica-powercenter-104-support-ends-on-march-31.html" rel="noopener">Informatica</a>, March 2024.</p>
+</article>
+</div>
   </div>
 </section>
 
