@@ -314,7 +314,7 @@ class Sql:
         norms = [d.norm(d.q(getattr(c, which)), c.kind, scale, getattr(c, which + "_kind"), ts_prec)
                  for c in plan]
         # PII columns: only a salted fingerprint ever leaves the database, never the value.
-        norms = [d.md5(f"{d.lit(salt)} || {n}") if c.pii else n for n, c in zip(norms, plan)]
+        norms = [d.sha256(f"{d.lit(salt)} || {n}") if c.pii else n for n, c in zip(norms, plan)]
         self.cols = [norms[i] if c.pii else d.q(n) for i, (n, c) in enumerate(zip(names, plan))]
         self.norms = norms
         self.keystr = d.concat([n for n, c in zip(norms, plan) if c.is_key])
@@ -436,10 +436,10 @@ def compare(cfg, dry_run=False):
         res["columns"] = [{"name": c.label, "new_name": c.new, "kind": c.kind, "key": c.is_key}
                           for c in plan]
         tp = int(opts["timestamp_precision"])
-        salt = secrets.token_hex(8) if any(c.pii for c in plan) else ""
+        salt = secrets.token_hex(16) if any(c.pii for c in plan) else ""
         if salt:
             old.redact = new.redact = salt
-            cfg = dict(cfg, _pii_null=hashlib.md5((salt + NULL_TOKEN).encode()).hexdigest())
+            cfg = dict(cfg, _pii_null=hashlib.sha256((salt + NULL_TOKEN).encode()).hexdigest())
             res["pii"] = [c.label for c in plan if c.pii]
         try:
             so, sn = Sql(old, plan, "old", scale, tp, salt), Sql(new, plan, "new", scale, tp, salt)

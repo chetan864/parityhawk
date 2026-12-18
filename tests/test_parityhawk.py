@@ -650,3 +650,19 @@ def test_local_files_need_no_tls_and_outputs_are_private(demo, tmp_path):
         assert oct(os.stat(hp).st_mode & 0o777) == "0o600"
         assert oct(os.stat(jp).st_mode & 0o777) == "0o600"
         assert oct(os.stat(str(tmp_path / "out")).st_mode & 0o777) == "0o700"
+
+
+def test_pii_fingerprint_is_salted_sha256(tmp_path):
+    _pii_tables(tmp_path)
+    p = write_pair(str(tmp_path), """
+old: {type: duckdb, path: a.duckdb, table: t}
+new: {type: sqlite, path: b.db, table: t}
+key: acct
+pii: [ssn]
+""")
+    res = compare(load(p, {"mask": False}))
+    sql = " ".join(str(q) for _, q in res["queries"])
+    assert "sha256(" in sql and "<salt>" in sql
+    assert "md5('<salt>'" not in sql and "md5(<salt>" not in sql
+    from parityhawk import dialects
+    assert dialects._sqlite_sha256("x") == __import__("hashlib").sha256(b"x").hexdigest()

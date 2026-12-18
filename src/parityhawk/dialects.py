@@ -3,7 +3,9 @@
 Each dialect knows how to:
   * open a READ-ONLY connection,
   * turn a value into the same text on every database (normalise),
-  * make an MD5 fingerprint and turn part of it into a number.
+  * make an MD5 fingerprint and turn part of it into a number (row matching only),
+  * make a salted SHA-256 fingerprint of a personal-data (pii) column, so the value never leaves
+    the database.
 
 The same row must give the same fingerprint on Oracle, Snowflake, Postgres,
 DuckDB and SQLite. That is what lets ParityHawk compare totals per group
@@ -48,6 +50,10 @@ class Dialect:
 
     def md5(self, expr):
         return f"md5({expr})"
+
+    def sha256(self, expr):
+        """Lower-case hex SHA-256 of a text expression (used for personal-data columns)."""
+        return f"sha256({expr})"
 
     def hex2int(self, expr):
         raise NotImplementedError
@@ -164,6 +170,10 @@ def _sqlite_md5(s):
     return None if s is None else hashlib.md5(str(s).encode("utf-8")).hexdigest()
 
 
+def _sqlite_sha256(s):
+    return None if s is None else hashlib.sha256(str(s).encode("utf-8")).hexdigest()
+
+
 class SQLite(Dialect):
     name = "sqlite"
     varchar = "TEXT"
@@ -173,6 +183,9 @@ class SQLite(Dialect):
 
     def md5(self, expr):
         return f"ph_md5({expr})"
+
+    def sha256(self, expr):
+        return f"ph_sha256({expr})"
 
     def norm_num(self, col, scale):
         return f"CAST(CAST(ROUND({col} * {10 ** scale}) AS INTEGER) AS TEXT)"
@@ -197,12 +210,16 @@ class SQLite(Dialect):
         uri = "file:" + quote(path.replace("\\", "/"), safe="/:") + "?mode=ro"
         conn = sqlite3.connect(uri, uri=True)
         conn.create_function("ph_md5", 1, _sqlite_md5, deterministic=True)
+        conn.create_function("ph_sha256", 1, _sqlite_sha256, deterministic=True)
         conn.create_function("ph_hex2int", 1, _sqlite_hex2int, deterministic=True)
         return conn
 
 
 class Postgres(Dialect):
     name = "postgres"
+
+    def sha256(self, expr):  # PostgreSQL 11+
+        return f"encode(sha256(convert_to({expr}, 'UTF8')), 'hex')"
 
     def hex2int(self, expr):
         return f"(('x' || {expr})::bit(28)::bigint)"
@@ -226,6 +243,9 @@ class Postgres(Dialect):
 
 class Snowflake(Dialect):
     name = "snowflake"
+
+    def sha256(self, expr):
+        return f"SHA2({expr}, 256)"
     preview = True
 
     def hex2int(self, expr):
@@ -265,6 +285,9 @@ class Oracle(Dialect):
 
     def md5(self, expr):
         return f"LOWER(RAWTOHEX(STANDARD_HASH({expr}, 'MD5')))"
+
+    def sha256(self, expr):  # Oracle 12c+
+        return f"LOWER(RAWTOHEX(STANDARD_HASH({expr}, 'SHA256')))"
 
     def hex2int(self, expr):
         return f"TO_NUMBER({expr}, 'XXXXXXX')"

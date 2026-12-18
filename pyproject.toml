@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "parityhawk"
-version = "0.1.0"
+version = "0.1.1"
 description = "Prove your data migration gives the same answers: compare old vs new tables, explain every difference in plain English, offline."
 readme = "README.md"
 license = "MIT"
@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Database",
   "Intended Audience :: Developers",
 ]
-dependencies = ["PyYAML>=5.4", "duckdb>=0.9", "pytz"]
+dependencies = ["PyYAML>=5.4", "duckdb>=0.10", "pytz"]
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.1"]

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12)
+
+* Personal-data (`pii:`) columns are now fingerprinted with salted SHA-256 inside each database
+  (was MD5), with a longer random salt per run. Row matching still uses a fast MD5 checksum,
+  which carries no personal data. Needs PostgreSQL 11+, Oracle 12c+ and DuckDB 0.10+.
+
 ## 0.1.0 (2026-12)
 First release (free core).
 - Compare any two of: CSV/Parquet/JSON files, DuckDB, SQLite, PostgreSQL; Snowflake and Oracle in preview.
