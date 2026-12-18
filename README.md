@@ -116,6 +116,17 @@ Run `parityhawk patterns` for the full list.
 | 🟡 EXPLAINED | Every difference has a known cause, but you have not accepted them yet | 2 |
 | Error | Bad config, connection failed, … | 3 |
 
+## Retention and deletion
+
+ParityHawk keeps no data of its own between runs: the only things it stores are the report folders you ask for with `--out`. Nothing is deleted on its own. When reports pile up (for example one dated folder a day), delete the old ones:
+
+```bash
+parityhawk purge /opt/parity/reports --older-than 180        # lists what would go; deletes nothing
+parityhawk purge /opt/parity/reports --older-than 180 --yes  # deletes it
+```
+
+Only files ParityHawk writes (`report.html`, `result.json`, `summary.html`, `summary.json`) in folders it made are deleted, then any folder left empty. Anything else you keep there stays. Set `PARITYHAWK_RETENTION_DAYS=180` to make that the default period for a scheduled clean-up. ParityHawk Pro's run history has its own settings.
+
 ## Plans
 
 | Plan | Who | Price |

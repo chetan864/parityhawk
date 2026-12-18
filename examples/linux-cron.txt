@@ -1,2 +1,4 @@
 # crontab -e   (runs 06:00 every day, compares yesterday's business date)
 0 6 * * * RUN_DATE=$(date -d yesterday +\%F) parityhawk run-all /opt/parity/pairs --out /opt/parity/reports/$(date -d yesterday +\%F) >> /opt/parity/cron.log 2>&1
+# Optional retention: delete reports older than 180 days (05:30 every day). Leave out to keep them all.
+# 30 5 * * * parityhawk purge /opt/parity/reports --older-than 180 --yes >> /opt/parity/cron.log 2>&1

@@ -138,7 +138,7 @@ def cmd_run_all(args):
     counts = {k: sum(1 for r in rows if r["verdict"] == k) for k in RANK}
     private_dir(out)
     with private_open(os.path.join(out, "summary.json")) as fh:
-        json.dump({"counts": counts, "pairs": rows}, fh, indent=2)
+        json.dump({"tool": "parityhawk", "counts": counts, "pairs": rows}, fh, indent=2)
     with private_open(os.path.join(out, "summary.html")) as fh:
         fh.write(_summary_html(rows, counts))
     print(f"\n{len(rows)} pairs:  ✅ {counts['MATCH']} match   🟡 {counts['EXPLAINED']} explained   "
@@ -169,6 +169,15 @@ def _summary_html(rows, counts):
             f"explained, {counts['MISMATCH']} mismatch, {counts['ERROR']} error.</p>"
             "<table><tr><th>Pair</th><th>Verdict</th><th>Rows with differences</th><th>Details</th></tr>"
             + "".join(trs) + "</table></body></html>")
+
+
+def cmd_purge(args):
+    from . import retention
+    try:
+        return retention.run(args.folder, args.older_than, args.yes)
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 3
 
 
 def cmd_init(args):
@@ -235,6 +244,13 @@ def build_parser():
     ra.add_argument("--no-mask", action="store_true", help="show text values in reports")
     _notify_args(ra)
     ra.set_defaults(func=cmd_run_all)
+
+    pg = sub.add_parser("purge", help="delete old report folders (lists them unless you add --yes)")
+    pg.add_argument("folder", help="folder that holds ParityHawk reports, e.g. /opt/parity/reports")
+    pg.add_argument("--older-than", type=float, metavar="DAYS",
+                    help="reports older than this many days (default: $PARITYHAWK_RETENTION_DAYS)")
+    pg.add_argument("--yes", action="store_true", help="really delete (without it, nothing is deleted)")
+    pg.set_defaults(func=cmd_purge)
 
     i = sub.add_parser("init", help="write a starter pair.yml")
     i.add_argument("file", nargs="?", default="pair.yml")

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (2026-12)
+
+* `parityhawk purge REPORTS --older-than DAYS`: deletes report folders older than a retention
+  period. It only lists them unless you add `--yes`, deletes only files ParityHawk wrote, never
+  follows symbolic links, and keeps any other file (and its folder). `PARITYHAWK_RETENTION_DAYS`
+  sets a default period. Nothing is deleted on its own.
+* run-all's summary.json now says `"tool": "parityhawk"`.
+
 ## 0.1.1 (2026-12)
 
 * Personal-data (`pii:`) columns are now fingerprinted with salted SHA-256 inside each database
