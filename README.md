@@ -1,6 +1,8 @@
 # ParityHawk
 
-**The detective for data migrations.**
+**Sign off your data migration with proof, not spot checks.**
+
+You get every row that differs between your old and new tables and a plain-English reason for each, so you can fix what matters, explain the rest and switch the old system off with confidence.
 
 A bank moves its warehouse to a new platform. Everything looks fine until month-end, when balances are off by a few cents on thousands of accounts and nobody knows why.
 ParityHawk compares the old and new tables, finds every row that differs, and tells you *why* in plain English: *"the old system rounded at every step"*, *"CHAR padding"*, *"time-zone shift of +5:30"*.
