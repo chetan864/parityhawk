@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 (2026-12-22)
+
+Big warehouses and lakes:
+* **Spark** (`type: spark`): Databricks and EMR jobs and notebooks, Synapse Spark, Dataproc or a
+  local Spark. Totals and fingerprints run as Spark jobs across the cluster; tables, views,
+  queries, or a `path:` with `format: parquet | delta | iceberg | csv | json | orc`. Tested against
+  DuckDB on local Spark 4: same verdicts and the same differences.
+* **Databricks SQL warehouse, BigQuery and Amazon Redshift** (`type: databricks | bigquery |
+  redshift`), in preview: written to each one's documented SQL, not yet tested on a live account.
+* **Lake files**: `type: file` now reads folders (with partition folders such as `region=south`),
+  wildcards, `s3://`, `gs://` and Azure paths with the machine's own cloud login, and Delta and
+  Iceberg tables (`format: delta | iceberg`).
+* **Old and new run at the same time** (`options: parallel: false` to turn it off).
+* **Groups grow with the table** (`buckets: auto`, the new default: about 2,000 rows a group).
+* **An estimate when very many rows differ**: the report now says about how many rows differ in
+  all, not only how many were explained. 20 million rows with 4 million differing now reads
+  "about 3,943,522 in all (estimate); 19,495 explained", where it said 19,495.
+
 ## 0.2.0 (2026-12)
 
 * `parityhawk purge REPORTS --older-than DAYS`: deletes report folders older than a retention

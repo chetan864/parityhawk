@@ -21,7 +21,7 @@ TEMPLATE = """\
 name: sales_fact
 
 old:                      # the legacy side
-  type: oracle            # file | duckdb | sqlite | postgres | snowflake | oracle
+  type: oracle            # file | duckdb | sqlite | postgres | snowflake | oracle | spark | databricks | bigquery | redshift
   connect:
     user: ${ORACLE_USER}
     password: ${ORACLE_PASSWORD}

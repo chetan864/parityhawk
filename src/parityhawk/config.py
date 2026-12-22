@@ -9,12 +9,13 @@ import re
 
 import yaml
 
-SOURCE_TYPES = ("file", "duckdb", "sqlite", "postgres", "snowflake", "oracle")
+SOURCE_TYPES = ("file", "duckdb", "sqlite", "postgres", "snowflake", "oracle",
+                "spark", "databricks", "bigquery", "redshift")
 
 DEFAULT_OPTIONS = {
     "numeric_scale": 6,       # decimals compared for numbers
     "direct_limit": 100_000,  # below this many rows, compare row by row directly
-    "buckets": 16384,         # groups used for big tables (drill-down)
+    "buckets": "auto",        # groups used for big tables (drill-down); auto grows with the table
     "fetch_limit": 100_000,   # most rows pulled to this computer for explaining
     "level2_limit": 2_000_000,
     "sample": 20,             # examples kept per difference type
@@ -22,6 +23,7 @@ DEFAULT_OPTIONS = {
     "check_duplicates": True,
     "timestamp_precision": 0,  # 0 = seconds, 3 = milliseconds, 6 = microseconds
     "require_encryption": False,  # stop if a network connection is not encrypted (TLS)
+    "parallel": True,         # run old and new queries at the same time
 }
 
 ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -61,17 +63,20 @@ def _check_side(side, cfg, base):
         if not cfg.get("path"):
             raise ConfigError(f"{side}.path is needed for type '{t}'.")
         p = str(cfg["path"])
-        if not os.path.isabs(p):
+        if not os.path.isabs(p) and not re.match(r"^[a-z][a-z0-9+.-]*://", p, re.I):
             p = os.path.join(base, p)
         cfg["path"] = p
-    if t != "file" and not (cfg.get("table") or cfg.get("query")):
+    if t == "spark" and cfg.get("path"):
+        if cfg.get("table") or cfg.get("query"):
+            raise ConfigError(f"{side}: give 'path' (with format:) or 'table'/'query', not both.")
+    elif t != "file" and not (cfg.get("table") or cfg.get("query")):
         raise ConfigError(f"{side}: give either 'table' or 'query'.")
     if cfg.get("table") and cfg.get("query"):
         raise ConfigError(f"{side}: give 'table' or 'query', not both.")
     q = cfg.get("query")
     if q and not re.match(r"^\s*(select|with)\b", str(q), re.I):
         raise ConfigError(f"{side}.query must be a SELECT (ParityHawk only reads data).")
-    if t in ("postgres", "snowflake", "oracle") and not isinstance(cfg.get("connect"), dict):
+    if t in ("postgres", "snowflake", "oracle", "databricks", "redshift") and not isinstance(cfg.get("connect"), dict):
         raise ConfigError(f"{side}.connect is needed for type '{t}' (host/user/... settings).")
     return cfg
 
@@ -136,6 +141,9 @@ def load(path, overrides=None):
     cfg["options"].update(opts)
     if overrides:
         cfg["options"].update({k: v for k, v in overrides.items() if v is not None})
+    b = cfg["options"]["buckets"]
+    if not (b == "auto" or (isinstance(b, int) and not isinstance(b, bool) and b > 0)):
+        raise ConfigError("options.buckets must be auto or a whole number above 0.")
     if cfg["options"]["timestamp_precision"] not in (0, 3, 6):
         raise ConfigError("options.timestamp_precision must be 0, 3 or 6.")
     return cfg

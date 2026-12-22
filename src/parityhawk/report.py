@@ -37,7 +37,11 @@ def text_summary(res):
         for t in bad[:10]:
             out.append(f"  • {t['column']} {t['measure']}: {t['old']} vs {t['new']}")
     d = res["differences"]
-    out.append(f"Rows with differences: {_n(d['rows_different'])}")
+    if d.get("rows_different_estimate") is not None:
+        out.append(f"Rows with differences: about {_n(d['rows_different_estimate'])} in all (estimate); "
+                   f"{_n(d['rows_different'])} explained below")
+    else:
+        out.append(f"Rows with differences: {_n(d['rows_different'])}")
     for g in res["groups"]:
         flag = "accepted" if g["accepted"] else ("explained" if g["explained"] else "INVESTIGATE")
         if g.get("approval"):
@@ -105,7 +109,10 @@ def html_report(res):
     d = res["differences"]
     p.append("<div class='kpis'>")
     for label, val in (("Rows in old", res["old"].get("rows")), ("Rows in new", res["new"].get("rows")),
-                       ("Rows with differences", d["rows_different"]),
+                       ("Rows with differences", (f"about {d['rows_different_estimate']:,} (estimate); "
+                                                  f"{d['rows_different']:,} explained"
+                                                  if d.get("rows_different_estimate") is not None
+                                                  else d["rows_different"])),
                        ("Missing in new", d["missing_in_new"]), ("Extra in new", d["extra_in_new"])):
         p.append(f"<div class='kpi'><span>{_e(label)}</span><strong>{_e(_n(val))}</strong></div>")
     p.append("</div>")

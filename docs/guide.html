@@ -200,7 +200,7 @@ Report: ...\parityhawk-demo\parityhawk-report\report.html</code></pre>
 <pre><code>name: sales_fact                # shown in reports (default: file name)
 
 old:                            # the legacy side
-  type: oracle                  # file | duckdb | sqlite | postgres | snowflake | oracle
+  type: oracle                  # file | duckdb | sqlite | postgres | snowflake | oracle | spark | databricks | bigquery | redshift
   connect:                      # for postgres / snowflake / oracle (driver settings)
     user: ${ORA_USER}
     password: ${ORA_PASSWORD}

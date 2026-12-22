@@ -97,8 +97,33 @@ Passwords are never written in the file: `${NAME}` is read from the environment 
 | PostgreSQL | `pip install "parityhawk[postgres]"` | ✅ tested |
 | Snowflake | `pip install "parityhawk[snowflake]"` | 🧪 preview (not yet tested on a live account) |
 | Oracle (12c+) | `pip install "parityhawk[oracle]"` | 🧪 preview (not yet tested on a live database) |
+| Spark (Databricks or EMR jobs and notebooks, Synapse Spark, Dataproc, local) | `pip install "parityhawk[spark]"` | ✅ tested on local Spark 4 |
+| Databricks SQL warehouse | `pip install "parityhawk[databricks]"` | 🧪 preview |
+| BigQuery | `pip install "parityhawk[bigquery]"` | 🧪 preview |
+| Amazon Redshift | `pip install "parityhawk[redshift]"` | 🧪 preview |
+| Lake files: folders, wildcards, `s3://`, `gs://`, Azure, Delta, Iceberg | included (DuckDB) | ✅ folders and wildcards tested; cloud, Delta and Iceberg in preview |
 
-Any source can be compared with any other, for example Oracle → Snowflake or CSV extract → Postgres.
+Any source can be compared with any other, for example Oracle → Snowflake, Teradata extract → Databricks, or CSV extract → Postgres.
+
+### Big tables
+
+The heavy work runs inside each database or Spark cluster: totals, then one fingerprint per group
+of keys. Only the groups that differ are drilled into, and only a few rows come back to your
+computer. Old and new run at the same time. The number of groups grows with the table (about
+2,000 rows a group, up to about a million groups). When very many rows differ, the report gives an
+estimate of how many differ in all and explains a sample of them. Use `where:` to compare one
+partition or day at a time.
+
+```yaml
+new:
+  type: spark                 # inside a Databricks or EMR job it uses that cluster's session
+  path: s3://lake/sales/fct_sales
+  format: delta               # parquet | delta | iceberg | csv | json | orc
+  where: business_date = '2026-12-01'
+old:
+  type: file
+  path: s3://exports/legacy/sales/2026-12-01/*.parquet   # signs in with this machine's AWS login
+```
 
 ## Differences it explains
 

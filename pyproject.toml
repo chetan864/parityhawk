@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "parityhawk"
-version = "0.2.0"
+version = "0.3.0"
 description = "Prove your data migration gives the same answers: compare old vs new tables, explain every difference in plain English, offline."
 readme = "README.md"
 license = "MIT"
@@ -23,7 +23,12 @@ dependencies = ["PyYAML>=5.4", "duckdb>=0.10", "pytz"]
 postgres = ["psycopg[binary]>=3.1"]
 snowflake = ["snowflake-connector-python>=3.0"]
 oracle = ["oracledb>=1.4"]
-all = ["psycopg[binary]>=3.1", "snowflake-connector-python>=3.0", "oracledb>=1.4"]
+spark = ["pyspark>=3.4"]
+databricks = ["databricks-sql-connector>=3.0"]
+bigquery = ["google-cloud-bigquery>=3.0"]
+redshift = ["psycopg[binary]>=3.1"]
+all = ["psycopg[binary]>=3.1", "snowflake-connector-python>=3.0", "oracledb>=1.4",
+       "databricks-sql-connector>=3.0", "google-cloud-bigquery>=3.0"]
 
 [project.scripts]
 parityhawk = "parityhawk.cli:main"

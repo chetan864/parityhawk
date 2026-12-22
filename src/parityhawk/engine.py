@@ -11,6 +11,7 @@ Steps:
  5. explain every difference and decide the verdict
 """
 
+import concurrent.futures as _cf
 import datetime as _dt
 import hashlib
 import re
@@ -396,6 +397,23 @@ class Result(dict):
     pass
 
 
+def _both(opts, run_old, run_new):
+    """Run the old and the new side's query at the same time (each on its own connection)."""
+    if not opts.get("parallel", True):
+        return run_old(), run_new()
+    with _cf.ThreadPoolExecutor(max_workers=2) as ex:
+        fo, fn = ex.submit(run_old), ex.submit(run_new)
+        return fo.result(), fn.result()
+
+
+def buckets_for(opts, rows):
+    """Groups for the drill-down: about 2,000 rows a group on big tables, 16,384 at least."""
+    b = opts.get("buckets", "auto")
+    if b != "auto":
+        return int(b)
+    return max(16384, min(1_048_576, int(rows) // 2000))
+
+
 def compare(cfg, dry_run=False):
     t0 = time.monotonic()
     opts = cfg["options"]
@@ -449,8 +467,8 @@ def compare(cfg, dry_run=False):
         if dry_run:
             hide = (lambda q: q.replace(salt, "<salt>")) if salt else (lambda q: q)
             res["dry_run"] = {
-                "old": [hide(so.totals(plan, "old", opts["check_duplicates"])), hide(so.level1(opts["buckets"]))],
-                "new": [hide(sn.totals(plan, "new", opts["check_duplicates"])), hide(sn.level1(opts["buckets"]))],
+                "old": [hide(so.totals(plan, "old", opts["check_duplicates"])), hide(so.level1(buckets_for(opts, 0)))],
+                "new": [hide(sn.totals(plan, "new", opts["check_duplicates"])), hide(sn.level1(buckets_for(opts, 0)))],
             }
             res["seconds"] = round(time.monotonic() - t0, 2)
             res["queries"] = log
@@ -458,8 +476,9 @@ def compare(cfg, dry_run=False):
 
         # ---- Level 1: totals
         tot = {}
-        for s, sq, which in ((old, so, "old"), (new, sn, "new")):
-            names, rows = s.run(sq.totals(plan, which, opts["check_duplicates"]))
+        ro, rn = _both(opts, lambda: old.run(so.totals(plan, "old", opts["check_duplicates"])),
+                       lambda: new.run(sn.totals(plan, "new", opts["check_duplicates"])))
+        for which, (names, rows) in (("old", ro), ("new", rn)):
             tot[which] = {n.lower(): v for n, v in zip(names, rows[0])}
         n_old, n_new = _int(tot["old"]["ph_n"]), _int(tot["new"]["ph_n"])
         res["old"]["rows"], res["new"]["rows"] = n_old, n_new
@@ -496,14 +515,15 @@ def compare(cfg, dry_run=False):
         # ---- Level 2: find differing rows
         sampled, method = False, "direct"
         base_old, base_new = [], []
-        buckets = int(opts["buckets"])
+        buckets = buckets_for(opts, max(n_old, n_new))
+        estimate = None
         if max(n_old, n_new) <= int(opts["direct_limit"]):
-            rows_old = old.run(so.fetch())[1]
-            rows_new = new.run(sn.fetch())[1]
+            (_, rows_old), (_, rows_new) = _both(opts, lambda: old.run(so.fetch()), lambda: new.run(sn.fetch()))
             res["drill"] = {"method": "direct", "rows_fetched": len(rows_old) + len(rows_new)}
         else:
             method = "drill-down"
-            fo, fn = _fp(old.run(so.level1(buckets))[1]), _fp(new.run(sn.level1(buckets))[1])
+            (_, l1o), (_, l1n) = _both(opts, lambda: old.run(so.level1(buckets)), lambda: new.run(sn.level1(buckets)))
+            fo, fn = _fp(l1o), _fp(l1n)
             diff_b = sorted(b for b in set(fo) | set(fn) if fo.get(b) != fn.get(b))
             size = lambda b: max(fo.get(b, (0,))[0], fn.get(b, (0,))[0])
             rows_in = sum(size(b) for b in diff_b)
@@ -517,23 +537,32 @@ def compare(cfg, dry_run=False):
                 elif rows_in <= int(opts["level2_limit"]):
                     ko, kn = {}, {}
                     for ch in _chunks(diff_b, BATCH):
-                        ko.update(_fp(old.run(so.level2(buckets, ch))[1]))
-                        kn.update(_fp(new.run(sn.level2(buckets, ch))[1]))
+                        (_, a), (_, b) = _both(opts, lambda: old.run(so.level2(buckets, ch)),
+                                               lambda: new.run(sn.level2(buckets, ch)))
+                        ko.update(_fp(a))
+                        kn.update(_fp(b))
                     diff_k = sorted(k for k in set(ko) | set(kn) if ko.get(k) != kn.get(k))
                     ksize = lambda k: max(ko.get(k, (0,))[0], kn.get(k, (0,))[0])
                     drill["keys_different"] = len(diff_k)
                     chosen, _ = _cap(diff_k, ksize, fetch_limit)
                     sampled = len(chosen) < len(diff_k)
+                    if sampled:  # every differing key group was found; only the explaining is sampled
+                        estimate = ("keys", len(diff_k), sum(ksize(k) for k in diff_k))
                     targets = [("k", ch) for ch in _chunks(chosen, BATCH)]
                 else:
-                    chosen, _ = _cap(diff_b, size, fetch_limit)
+                    chosen, covered = _cap(diff_b, size, fetch_limit)
                     sampled = True
+                    estimate = ("rows", covered, rows_in)
                     targets = [("b", ch) for ch in _chunks(chosen, BATCH)]
+
+                def fetch_side(s, sq, kind, ch):
+                    expr = s.d.mod("ph_kh", buckets) if kind == "b" else "ph_kh"
+                    return s.run(sq.fetch(in_cond(expr, ch)))[1]
+
                 for kind, ch in targets:
-                    for s, sq, acc in ((old, so, rows_old), (new, sn, rows_new)):
-                        expr = s.d.mod("ph_kh", buckets) if kind == "b" else "ph_kh"
-                        cond = in_cond(expr, ch)
-                        acc.extend(s.run(sq.fetch(cond))[1])
+                    a, b = _both(opts, lambda: fetch_side(old, so, kind, ch), lambda: fetch_side(new, sn, kind, ch))
+                    rows_old.extend(a)
+                    rows_new.extend(b)
             drill["rows_fetched"] = len(rows_old) + len(rows_new)
             drill["sampled"] = sampled
             res["drill"] = drill
@@ -544,12 +573,13 @@ def compare(cfg, dry_run=False):
                 same = [b for b in sorted(set(fo) & set(fn)) if fo[b] == fn[b]]
                 pick, _ = _cap(same, lambda b: fo[b][0], 2000)
                 if pick:
-                    cond = in_cond(old.d.mod("ph_kh", buckets), pick)
-                    base_old = old.run(so.fetch(cond))[1]
-                    cond = in_cond(new.d.mod("ph_kh", buckets), pick)
-                    base_new = new.run(sn.fetch(cond))[1]
+                    base_old, base_new = _both(
+                        opts, lambda: old.run(so.fetch(in_cond(old.d.mod("ph_kh", buckets), pick)))[1],
+                        lambda: new.run(sn.fetch(in_cond(new.d.mod("ph_kh", buckets), pick)))[1])
 
         _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, (base_old, base_new))
+        if estimate is not None:
+            _add_estimate(res, estimate)
         res["method"] = method
     finally:
         old.close()
@@ -557,6 +587,25 @@ def compare(cfg, dry_run=False):
     res["seconds"] = round(time.monotonic() - t0, 2)
     res["queries"] = log
     return res
+
+
+def _add_estimate(res, estimate):
+    """When very many rows differ, say about how many in all, not only how many were explained."""
+    d = res["differences"]
+    found = d["rows_different"]
+    how, a, b = estimate
+    if how == "keys":
+        est, basis = a, "one fingerprint per key, compared inside both databases"
+    else:
+        # share of differing rows in the groups pulled, applied to all rows in differing groups
+        est = round(found / a * b) if a else found
+        basis = f"the share of differing rows in {a:,} rows pulled, applied to {b:,} rows in groups that differ"
+    est = max(est, found)
+    d["rows_different_estimate"] = est
+    d["estimate_basis"] = basis
+    res["verdict_text"] = res["verdict_text"].replace(
+        " Based on a sample of the differing rows (very many rows differ).",
+        f" About {est:,} rows differ in all (estimate); the {found:,} explained here are a sample.")
 
 
 def _approval(approvals, col, pattern):
