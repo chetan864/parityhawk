@@ -16,6 +16,7 @@
 .uc-sec .uc-src{font-size:.85rem;opacity:.8;margin-top:auto;padding-top:6px}
 .uc-sec .uc-note{font-size:.92rem;opacity:.85;margin-top:6px}
 </style>
+<link rel="stylesheet" href="/peel.css">
 </head>
 <body>
 <header class="top">
@@ -75,6 +76,29 @@ parityhawk demo</code></pre>
   </div>
 </section>
 
+<!-- How to use it: a beginner story, step by step -->
+<section id="how-to-use" class="peel" aria-labelledby="peel-h">
+<div class="peel-in">
+<p class="peel-kicker">New here? Start with this</p>
+<h2 id="peel-h">How to use it: Kavya&#x27;s first sign-off</h2>
+<p class="peel-lead">Kavya has moved the orders table from an old database to a new one. Before the old one is switched off, her manager wants proof that the new table gives the same numbers. Here is how she got it.</p>
+<ol class="peel-steps">
+<li><h3>Install ParityHawk</h3><p>Open a terminal (Command Prompt on Windows) and type this.</p><pre><code>pip install parityhawk</code></pre><p class="peel-see"><b>You'll see:</b> A line that ends with &quot;Successfully installed parityhawk&quot;.</p><p class="peel-fix"><b>If it doesn't work:</b> If your computer says pip isn&#x27;t found, type <code>python -m pip install parityhawk</code> instead. It needs Python 3.10 or newer.</p></li>
+<li><h3>Watch it work on practice tables</h3><p>This builds two small example tables with every kind of difference and compares them.</p><pre><code>parityhawk demo</code></pre><p class="peel-see"><b>You'll see:</b> Each difference with a plain-English reason, a verdict, and the path to report.html.</p><p class="peel-fix"><b>If it doesn't work:</b> If nothing happens, close the terminal, open a new one and try again.</p></li>
+<li><h3>Tell it what to compare</h3><p>Export the table from the old and new system as old.csv and new.csv, then save these lines as pair.yml in the same folder. Change order_id to the column that identifies one row.</p><pre><code>name: orders
+old:
+  type: file
+  path: old.csv
+new:
+  type: file
+  path: new.csv
+key: order_id</code></pre><p class="peel-see"><b>You'll see:</b> Three files side by side: old.csv, new.csv and pair.yml.</p><p class="peel-fix"><b>If it doesn't work:</b> To connect to the databases directly instead, type <code>parityhawk init</code> for a starter pair.yml with Oracle, Postgres, Snowflake and more. Passwords go in as ${ENV_VAR}, never typed into the file.</p></li>
+<li><h3>Run the comparison</h3><p>Type this in the same folder.</p><pre><code>parityhawk compare pair.yml</code></pre><p class="peel-see"><b>You'll see:</b> &quot;MATCH&quot; if every row agrees, or &quot;MISMATCH&quot; with each difference and its likely cause, plus the path to report.html.</p><p class="peel-fix"><b>If it doesn't work:</b> If it can&#x27;t find a file, check that you are in the folder that holds pair.yml.</p></li>
+<li><h3>Share the proof</h3><p>Double-click report.html to open it in your browser, then send it to your manager.</p><p class="peel-see"><b>You'll see:</b> The verdict, the totals and every difference explained, with text values hidden by default.</p></li>
+</ol>
+<p class="peel-end">Kavya&#x27;s manager signs off with a report in hand instead of a few spot checks, and the old database can be switched off with confidence.</p>
+</div>
+</section>
 <section id="before-after">
   <div class="wrap">
     <h2>Before and after</h2>
