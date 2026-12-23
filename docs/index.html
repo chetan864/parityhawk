@@ -92,7 +92,7 @@ old:
 new:
   type: file
   path: new.csv
-key: order_id</code></pre><p class="peel-see"><b>You'll see:</b> Three files side by side: old.csv, new.csv and pair.yml.</p><p class="peel-fix"><b>If it doesn't work:</b> To connect to the databases directly instead, type <code>parityhawk init</code> for a starter pair.yml with Oracle, Postgres, Snowflake and more. Passwords go in as ${ENV_VAR}, never typed into the file.</p></li>
+key: order_id</code></pre><p class="peel-see"><b>You'll see:</b> Three files side by side: old.csv, new.csv and pair.yml.</p><p class="peel-fix"><b>Tip:</b> To connect to the databases directly instead, type <code>parityhawk init</code> for a starter pair.yml with Oracle, Postgres, Snowflake and more. Passwords go in as ${ENV_VAR}, never typed into the file.</p></li>
 <li><h3>Run the comparison</h3><p>Type this in the same folder.</p><pre><code>parityhawk compare pair.yml</code></pre><p class="peel-see"><b>You'll see:</b> &quot;MATCH&quot; if every row agrees, or &quot;MISMATCH&quot; with each difference and its likely cause, plus the path to report.html.</p><p class="peel-fix"><b>If it doesn't work:</b> If it can&#x27;t find a file, check that you are in the folder that holds pair.yml.</p></li>
 <li><h3>Share the proof</h3><p>Double-click report.html to open it in your browser, then send it to your manager.</p><p class="peel-see"><b>You'll see:</b> The verdict, the totals and every difference explained, with text values hidden by default.</p></li>
 </ol>
