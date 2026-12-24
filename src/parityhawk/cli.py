@@ -263,6 +263,8 @@ def build_parser():
     d.add_argument("--no-mask", action="store_true")
     d.set_defaults(func=cmd_demo)
 
+    from .server import setup as api_setup
+    api_setup(sub)
     pt = sub.add_parser("patterns", help="list the differences ParityHawk can explain")
     pt.set_defaults(func=cmd_patterns)
 

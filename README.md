@@ -154,6 +154,23 @@ parityhawk purge /opt/parity/reports --older-than 180 --yes  # deletes it
 
 Only files ParityHawk writes (`report.html`, `result.json`, `summary.html`, `summary.json`) in folders it made are deleted, then any folder left empty. Anything else you keep there stays. Set `PARITYHAWK_RETENTION_DAYS=180` to make that the default period for a scheduled clean-up. ParityHawk Pro's run history has its own settings.
 
+## Use it from your own systems (API)
+
+```
+parityhawk api --pairs ./pairs
+```
+
+This starts a private API on your own computer and prints its token. From any language:
+
+```
+curl http://127.0.0.1:8703/v1/compare-rows \
+  -H "Authorization: Bearer YOUR-TOKEN" -H "Content-Type: application/json" \
+  -d '{"key": "id", "old": [{"id": 1, "amount": 10.0}, {"id": 2, "amount": 5.55}], "new": [{"id": 1, "amount": 10.0}, {"id": 2, "amount": 5.56}]}'
+```
+
+It listens only on your computer unless you choose otherwise, and writes no log of requests. `/openapi.json` describes every call.
+[All the calls, a beginner guide and a runbook](https://chetan864.github.io/api.html#parityhawk)
+
 ## Plans
 
 | Plan | Who | Price |

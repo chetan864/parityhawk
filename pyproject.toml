@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "parityhawk"
-version = "0.3.0"
+version = "0.3.1"
 description = "Prove your data migration gives the same answers: compare old vs new tables, explain every difference in plain English, offline."
 readme = "README.md"
 license = "MIT"

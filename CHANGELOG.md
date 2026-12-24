@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 (2026-12-24)
+
+- **Private HTTP API**: `parityhawk api` lets your own systems use ParityHawk. It listens only on this computer unless you choose
+  otherwise, needs a token, describes itself at `/openapi.json`, and writes no log of requests. No new dependencies.
+
 ## 0.3.0 (2026-12-22)
 
 Big warehouses and lakes:
