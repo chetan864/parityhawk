@@ -1,4 +1,4 @@
-"""`parityhawk api`: run table comparisons from your scheduler or migration tool, over a private HTTP API.
+"""`parityhawk api`: run table comparisons from your scheduler or migration tool, over an HTTP API you run yourself.
 
 Callers can only name a pair file in the folder you choose, or send rows. They can't send a database address or SQL."""
 
@@ -86,7 +86,7 @@ def _run(a):
 
 
 def setup(sub):
-    p = sub.add_parser("api", help="run a private HTTP API, so your own systems can use ParityHawk")
+    p = sub.add_parser("api", help="run an HTTP API on this computer, so your own systems can use ParityHawk")
     p.add_argument("--pairs", metavar="FOLDER", help="folder of pair files that callers may run by name")
     add_arguments(p, 8703)
     p.set_defaults(func=_run)

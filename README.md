@@ -160,7 +160,7 @@ Only files ParityHawk writes (`report.html`, `result.json`, `summary.html`, `sum
 parityhawk api --pairs ./pairs
 ```
 
-This starts a private API on your own computer and prints its token. From any language:
+This starts an open API on your own computer and prints its token. From any language:
 
 ```
 curl http://127.0.0.1:8703/v1/compare-rows \
