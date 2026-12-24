@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Database",
   "Intended Audience :: Developers",
 ]
-dependencies = ["PyYAML>=5.4", "duckdb>=0.10", "pytz"]
+dependencies = ["PyYAML>=5.4", "duckdb>=0.10", "pytz", "tzdata; platform_system == 'Windows'"]
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.1"]

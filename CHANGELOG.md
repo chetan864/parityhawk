@@ -6,6 +6,8 @@
   otherwise, needs a token, describes itself at `/openapi.json`, and gives each app
   its own key, allowed calls, speed limit and end date (`--keys`). Long work can run in the background
   (`Prefer: respond-async`). No new dependencies.
+- **Fixed on Windows**: comparing columns that hold a time zone stopped with "Time zone is not available". The time-zone
+  data Windows lacks (`tzdata`) is now installed with ParityHawk there.
 
 ## 0.3.0 (2026-12-22)
 

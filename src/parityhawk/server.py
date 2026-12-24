@@ -48,7 +48,7 @@ def compare_rows(body, q):
         out = _result(load(path))
     for side in ("old", "new"):                     # the temporary file's address means nothing to the caller
         if isinstance(out.get(side), dict):
-            out[side] = {k: v for k, v in out[side].items() if d not in json.dumps(v)}
+            out[side] = {k: v for k, v in out[side].items() if os.path.basename(d) not in json.dumps(v)}
     return out
 
 
