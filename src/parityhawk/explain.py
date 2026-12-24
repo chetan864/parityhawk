@@ -106,6 +106,8 @@ def classify(old, new, tolerance=None):
     # numbers
     if _is_num(old) and _is_num(new):
         a, b = _dec(old), _dec(new)
+        if a is None or b is None or not (a.is_finite() and b.is_finite()):
+            return "value", ""
         d = abs(a - b)
         if tolerance is not None and d <= Decimal(str(tolerance)):
             return "within_tolerance", f"diff {d.normalize():f}"

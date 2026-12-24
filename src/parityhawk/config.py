@@ -4,6 +4,8 @@ Passwords never live in the file: write ${MY_VAR} and ParityHawk reads the
 value from the environment variable MY_VAR when it runs.
 """
 
+import difflib
+import math
 import os
 import re
 
@@ -23,6 +25,7 @@ DEFAULT_OPTIONS = {
     "check_duplicates": True,
     "timestamp_precision": 0,  # 0 = seconds, 3 = milliseconds, 6 = microseconds
     "require_encryption": False,  # stop if a network connection is not encrypted (TLS)
+    "allow_empty": False,     # True: two empty tables count as a match
     "parallel": True,         # run old and new queries at the same time
 }
 
@@ -31,6 +34,18 @@ ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 class ConfigError(Exception):
     pass
+
+
+TOP = ("name", "old", "new", "key", "columns", "exclude", "pii", "map", "tolerance", "accept", "options")
+SIDE = ("type", "path", "table", "query", "where", "connect", "format", "region")
+
+
+def _known(names, allowed, what):
+    """A typing mistake must not pass as if the setting worked."""
+    for n in names:
+        if n not in allowed:
+            near = difflib.get_close_matches(str(n), allowed, 1)
+            raise ConfigError(f"Unknown {what} '{n}'." + (f" Did you mean {near[0]}?" if near else f" Known: {', '.join(allowed)}."))
 
 
 def _expand(value, path):
@@ -59,6 +74,7 @@ def _check_side(side, cfg, base):
     if t not in SOURCE_TYPES:
         raise ConfigError(f"{side}.type must be one of: {', '.join(SOURCE_TYPES)} (got '{t}').")
     cfg["type"] = t
+    _known(cfg, SIDE, f"setting under {side}:")
     if t in ("file", "duckdb", "sqlite"):
         if not cfg.get("path"):
             raise ConfigError(f"{side}.path is needed for type '{t}'.")
@@ -101,6 +117,7 @@ def load(path, overrides=None):
             raise ConfigError(f"{path} is not valid YAML: {e}")
     if not isinstance(raw, dict):
         raise ConfigError(f"{path} must contain settings like old:, new:, key:")
+    _known(raw, TOP, "setting")
     raw = _expand(raw, os.path.basename(path))
     base = os.path.dirname(os.path.abspath(path))
     for side in ("old", "new"):
@@ -128,12 +145,17 @@ def load(path, overrides=None):
         raise ConfigError("'tolerance' must be column: number pairs, e.g.  amount: 0.01")
     for col, tol in cfg["tolerance"].items():
         try:
-            float(tol)
+            ok = not isinstance(tol, bool) and math.isfinite(float(tol)) and float(tol) >= 0
         except (TypeError, ValueError):
-            raise ConfigError(f"tolerance for {col} must be a number.")
+            ok = False
+        if not ok:
+            raise ConfigError(f"tolerance for {col} must be a number of 0 or more.")
     acc = cfg["accept"]
     if not isinstance(acc, (list, dict)):
         raise ConfigError("'accept' must be a list of pattern names, or column: [patterns].")
+    from .explain import PATTERNS
+    for v in ([acc] if isinstance(acc, list) else acc.values()):
+        _known([v] if isinstance(v, str) else v or [], list(PATTERNS), "pattern name under accept:")
     opts = raw.get("options") or {}
     unknown = set(opts) - set(DEFAULT_OPTIONS)
     if unknown:

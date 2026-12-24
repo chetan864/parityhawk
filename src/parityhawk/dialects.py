@@ -126,8 +126,9 @@ class DuckDB(Dialect):
         return f"CAST(('0x' || {expr}) AS BIGINT)"
 
     def norm_num(self, col, scale):
-        return (f"CAST(CAST(ROUND(CAST({col} AS DECIMAL(38,10)), {scale}) * {10 ** scale} "
-                f"AS DECIMAL(38,0)) AS VARCHAR)")
+        # NaN, infinity and numbers too big for DECIMAL are compared as their own text
+        return (f"COALESCE(CAST(CAST(ROUND(TRY_CAST({col} AS DECIMAL(38,10)), {scale}) * {10 ** scale} "
+                f"AS DECIMAL(38,0)) AS VARCHAR), CAST({col} AS VARCHAR))")
 
     def norm_date(self, col):
         return f"strftime(CAST({col} AS DATE), '%Y-%m-%d')"
@@ -173,12 +174,32 @@ class DuckDB(Dialect):
             target = os.path.join(path, "**", f"*.{ext}")  # a folder of files, partition folders too
         hive = ", hive_partitioning = true" if fmt in ("parquet", "csv", "json") and ("**" in target or "*" in target) else ""
         reader = {"parquet": f"read_parquet({self.lit(target)}{hive})",
-                  "csv": f"read_csv_auto({self.lit(target)}{hive})",
+                  "csv": f"read_csv_auto({self.lit(target)}{hive}{cfg.get('_csv', '')})",
                   "json": f"read_json_auto({self.lit(target)}{hive})",
                   "delta": f"delta_scan({self.lit(target)})",
                   "iceberg": f"iceberg_scan({self.lit(target)})"}[fmt]
         where = cfg.get("where")
         return f"(SELECT * FROM {reader} WHERE {where})" if where else f"(SELECT * FROM {reader})"
+
+
+    def exact_decimals(self, conn, cfg, src):
+        """DuckDB reads CSV decimals as floating point, which keeps about 15 digits: 900000000000000.01 and .02 become the
+        same number. Columns that hold longer numbers are read again as exact decimals."""
+        if cfg["type"] != "file" or "read_csv_auto(" not in src:
+            return src
+        cols = [r[0] for r in conn.execute(f"DESCRIBE SELECT * FROM {src} s").fetchall() if r[1] == "DOUBLE"]
+        if not cols:
+            return src
+
+        def typed(names, t):
+            return self.source(dict(cfg, _csv=cfg.get("_csv", "") + ", types = {" + ", ".join(f"{self.lit(c)}: '{t}'" for c in names) + "}"))
+        digits = "length(regexp_replace(regexp_replace({c}, '[eE].*$', ''), '[^0-9]', '', 'g'))"
+        tests = ", ".join(f"coalesce(max({digits.format(c=self.q(c))}), 0) > 15 AND "
+                          f"bool_and({self.q(c)} IS NULL OR TRY_CAST({self.q(c)} AS DECIMAL(38,10)) IS NOT NULL)" for c in cols)
+        plain = self.source({k: v for k, v in dict(cfg, _csv=cfg.get("_csv", "") + ", types = {" + ", ".join(
+            f"{self.lit(c)}: 'VARCHAR'" for c in cols) + "}").items() if k != "where"})     # a where: may need them as numbers
+        long = [c for c, yes in zip(cols, conn.execute(f"SELECT {tests} FROM {plain} s").fetchone()) if yes]
+        return typed(long, "DECIMAL(38,10)") if long else src
 
 
 _REMOTE = ("s3://", "s3a://", "gs://", "gcs://", "az://", "azure://", "abfss://", "https://", "http://", "r2://")

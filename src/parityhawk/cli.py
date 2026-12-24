@@ -103,6 +103,12 @@ def _record(res, report_path):
         print(f"Note: Pro history could not be saved ({e}).")
 
 
+def _say(e):
+    if isinstance(e, (ConfigError, CompareError, MissingDriver)):
+        return str(e)
+    return f"{e.strerror}: {e.filename}" if isinstance(e, OSError) and e.filename and e.strerror else f"{type(e).__name__}: {e}"
+
+
 RANK = {"MATCH": 0, "EXPLAINED": 1, "MISMATCH": 2, "ERROR": 3}
 
 
@@ -128,10 +134,10 @@ def cmd_run_all(args):
                    "rows_different": res["differences"]["rows_different"],
                    "seconds": res["seconds"], "report": f"{stem}/report.html"}
             print(f"    {v}  ({row['rows_different']:,} rows differ, {res['seconds']}s)")
-        except (ConfigError, CompareError, MissingDriver, FileNotFoundError) as e:
+        except Exception as e:  # noqa: BLE001  one odd table must not stop the others
             v = "ERROR"
-            row = {"pair": stem, "verdict": v, "error": str(e)}
-            print(f"    ERROR  {e}")
+            row = {"pair": stem, "verdict": v, "error": _say(e)}
+            print(f"    ERROR  {row['error']}")
         rows.append(row)
         if RANK[v] > RANK[worst]:
             worst = v
@@ -306,8 +312,10 @@ def main(argv=None):
         return 0
     try:
         return args.func(args)
-    except (ConfigError, CompareError, MissingDriver, FileNotFoundError) as e:
-        print(f"Error: {e}", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001  3 = could not compare. A script must never read this as MISMATCH (1)
+        if os.environ.get("PARITYHAWK_DEBUG"):
+            raise
+        print(f"Error: {_say(e)}", file=sys.stderr)
         return 3
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)

@@ -45,7 +45,10 @@ def compare_rows(body, q):
             raise ApiError(400, "environment variables aren't allowed here")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(raw, f)                       # JSON is valid YAML
-        out = _result(load(path))
+        try:
+            out = _result(load(path))
+        except (ConfigError, CompareError, MissingDriver) as e:         # the server's own folder means nothing to the caller
+            raise ApiError(400, str(e).replace(d + os.sep, "").replace("old (file: old.jsonl)", "old").replace("new (file: new.jsonl)", "new")) from None
     for side in ("old", "new"):                     # the temporary file's address means nothing to the caller
         if isinstance(out.get(side), dict):
             out[side] = {k: v for k, v in out[side].items() if os.path.basename(d) not in json.dumps(v)}

@@ -447,7 +447,7 @@ def test_json_and_blob_columns_skipped(tmp_path):
 def test_empty_tables_use_declared_types(tmp_path):
     p = _two(tmp_path, "CREATE TABLE t (id INTEGER, amt DECIMAL(10,2), d DATE)",
              "CREATE TABLE t (id BIGINT, amt DOUBLE, d DATE)")
-    res = compare(load(p))
+    res = compare(load(p, {"allow_empty": True}))         # two empty tables are a match only when you say so
     assert res["verdict"] == "MATCH" and res["old"]["rows"] == 0
     kinds = {c["name"]: c["kind"] for c in res["columns"]}
     assert kinds == {"id": "int", "amt": "num", "d": "date"}

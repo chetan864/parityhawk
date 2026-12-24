@@ -17,7 +17,7 @@ import hashlib
 import re
 import secrets
 import time
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 from . import __version__
 from .dialects import NULL_TOKEN, for_type
@@ -163,6 +163,8 @@ def _jsonable(v):
         return format(v, "f")
     if isinstance(v, (_dt.date, _dt.datetime)):
         return v.isoformat()
+    if isinstance(v, float) and (v != v or v in (float("inf"), float("-inf"))):
+        return str(v)                       # NaN isn't valid JSON
     return v
 
 
@@ -199,6 +201,8 @@ class Side:
     def open(self):
         self.conn = self.d.connect(self.cfg)
         self.src = self.d.source(self.cfg)
+        if hasattr(self.d, "exact_decimals"):
+            self.src = self.d.exact_decimals(self.conn, self.cfg, self.src)
 
     def run(self, sql, heavy=True):
         self.log.append((self.label, sql.replace(self.redact, "<salt>") if self.redact else sql))
@@ -264,6 +268,10 @@ def build_plan(cfg, old, new):
         if c not in old.cols:
             raise CompareError(f"pii column '{c}' is not in old ({old.describe()}).")
 
+    for what, names in (("exclude", exclude), ("tolerance", tol), ("map", mapping)):
+        for c in names:
+            if c not in old.cols and not (what == "exclude" and c in new.cols):
+                issues.setdefault("not_there", []).append(f"{what}: '{c}' is not a column of old, so it does nothing. Check the spelling.")
     wanted = [c.lower() for c in cfg["columns"]] if cfg["columns"] else [n.lower() for n in old.order]
     for k in keys:
         if k not in wanted:
@@ -415,6 +423,28 @@ def buckets_for(opts, rows):
 
 
 def compare(cfg, dry_run=False):
+    try:
+        return _compare(cfg, dry_run)
+    except Exception as e:
+        # DuckDB guesses a CSV column's type from the first rows. If a later row doesn't fit, read the whole file to decide.
+        sides = [s for s in ("old", "new") if cfg[s]["type"] == "file" and not cfg[s].get("_csv")]
+        if not sides or "CSV" not in str(e) or "onver" not in str(e):
+            raise
+        return _compare(dict(cfg, **{s: dict(cfg[s], _csv=", sample_size = -1") for s in sides}), dry_run)
+
+
+def _same_total(a, b, scale):
+    if a is None or b is None:
+        return a is None and b is None
+    a, b = Decimal(str(a)), Decimal(str(b))
+    if not (a.is_finite() and b.is_finite()):
+        return str(a) == str(b)
+    with localcontext() as c:
+        c.prec = 80                        # a sum of long numbers has more digits than Python keeps by default
+        return round(a, scale) == round(b, scale)
+
+
+def _compare(cfg, dry_run=False):
     t0 = time.monotonic()
     opts = cfg["options"]
     scale, mask = int(opts["numeric_scale"]), bool(opts["mask"])
@@ -495,9 +525,13 @@ def compare(cfg, dry_run=False):
                 ko = f"ph_{m}{i}"
                 if ko in tot["old"] and ko in tot["new"]:
                     vo, vn = tot["old"][ko], tot["new"][ko]
-                    eq = (vo is None and vn is None) or (
-                        vo is not None and vn is not None and
-                        round(Decimal(str(vo)), scale) == round(Decimal(str(vn)), scale))
+                    eq = _same_total(vo, vn, scale)
+                    big = max((abs(v) for v in (vo, vn) if isinstance(v, float) and v == v), default=0)
+                    if m != "s" and big >= 1e13 and any(s.cfg["type"] == "file" for s in (old, new)):
+                        note = (f"Column {c.label} holds numbers with more digits than this file format keeps exactly, so a difference "
+                                "in the last digits can go unseen. Use CSV or a Parquet DECIMAL column to compare them exactly.")
+                        if note not in res["warnings"]:
+                            res["warnings"].append(note)
                     if c.pii:
                         vo = vn = "(hidden: pii)"
                     totals.append({"column": c.label, "measure": label, "old": _jsonable(vo),
@@ -750,6 +784,7 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
         res["warnings"].append("Columns only in new (not compared): " + ", ".join(issues["extra_in_new"]))
     if issues["skipped"]:
         res["warnings"].append("Not compared (JSON, array or binary columns): " + ", ".join(issues["skipped"]))
+    res["warnings"] += issues.get("not_there", [])
     for kc in issues["kind_changes"]:
         res["warnings"].append(f"Column {kc['column']} changed kind: {kc['old']} in old, {kc['new']} in new.")
     if res.get("pii"):
@@ -768,6 +803,16 @@ def _diff(res, cfg, plan, issues, rows_old, rows_new, mask, sampled, base=([], [
         txt = "Old and new give the same answers."
         if accepted:
             txt = f"Old and new give the same answers ({accepted} accepted difference(s))."
+    left = issues["skipped"] + issues["extra_in_new"]
+    compared = sum(1 for c in plan if not c.is_key)
+    res["columns_compared"], res["columns_not_compared"] = compared, left
+    if v == "MATCH" and res["old"]["rows"] == 0 and res["new"]["rows"] == 0 and not cfg["options"].get("allow_empty"):
+        v, txt = "EXPLAINED", ("NOTHING COMPARED: both sides returned 0 rows. Check where: and the date in it. If empty tables are "
+                               "right here, set allow_empty: true under options:.")
+    elif v == "MATCH" and not compared and (left or cfg["exclude"]):
+        v, txt = "EXPLAINED", "ONLY THE KEY WAS COMPARED: every other column was left out" + (f" ({', '.join(left)})." if left else ".")
+    elif left:
+        txt += f" This covers {compared} of {compared + len(left)} columns besides the key; not compared: {', '.join(left[:10])}."
     if sampled:
         txt += " Based on a sample of the differing rows (very many rows differ)."
     res["verdict"], res["verdict_text"] = v, txt
