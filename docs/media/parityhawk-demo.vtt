@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:09.080
+Your migration moved the data. But does it still give the same answers? ParityHawk compares the old and new tables, and explains every difference.
+
+2
+00:00:10.217 --> 00:00:12.944
+Name the old table and the new one in a small file.
+
+3
+00:00:14.083 --> 00:00:18.689
+The row counts match, so all looks well. But one hundred and fifteen rows are different.
+
+4
+00:00:19.850 --> 00:00:24.877
+It explains each one. Rounding, padding, time zones: known causes you can accept.
+
+5
+00:00:26.017 --> 00:00:29.566
+That leaves five rows that really matter. These are the ones to fix.
+
+6
+00:00:30.717 --> 00:00:34.567
+Fix them, compare again, and sign off with a report anyone can check.
+
+7
+00:00:35.717 --> 00:00:39.897
+It runs offline, only reads your tables, and masks text in the report.
+
+8
+00:00:41.050 --> 00:00:43.723
+Install it free, with pip install ParityHawk.
