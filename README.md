@@ -168,7 +168,8 @@ curl http://127.0.0.1:8703/v1/compare-rows \
   -d '{"key": "id", "old": [{"id": 1, "amount": 10.0}, {"id": 2, "amount": 5.55}], "new": [{"id": 1, "amount": 10.0}, {"id": 2, "amount": 5.56}]}'
 ```
 
-It listens only on your computer unless you choose otherwise, and writes no log of requests. `/openapi.json` describes every call.
+It listens only on your computer unless you choose otherwise. `/openapi.json` describes every call. With `--keys` each app gets
+its own token, allowed calls, speed limit and end date. Long work can run in the background: send `Prefer: respond-async`.
 [All the calls, a beginner guide and a runbook](https://chetan864.github.io/api.html#parityhawk)
 
 ## Plans

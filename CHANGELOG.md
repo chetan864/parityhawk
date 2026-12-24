@@ -3,7 +3,9 @@
 ## 0.3.1 (2026-12-24)
 
 - **Private HTTP API**: `parityhawk api` lets your own systems use ParityHawk. It listens only on this computer unless you choose
-  otherwise, needs a token, describes itself at `/openapi.json`, and writes no log of requests. No new dependencies.
+  otherwise, needs a token, describes itself at `/openapi.json`, and gives each app
+  its own key, allowed calls, speed limit and end date (`--keys`). Long work can run in the background
+  (`Prefer: respond-async`). No new dependencies.
 
 ## 0.3.0 (2026-12-22)
 
