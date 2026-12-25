@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 (2026-12-25)
+
+- **Migration progress**: `run-all` shows how many pairs are proven, the change since the last run, pairs that went
+  backwards, progress per `owner:`, and what to fix next (the way Spotify runs big migrations). History stays in
+  `progress-history.jsonl` in your reports folder.
+
 ## 0.3.1 (2026-12-24)
 
 - **Private HTTP API**: `parityhawk api` lets your own systems use ParityHawk. It listens only on this computer unless you choose

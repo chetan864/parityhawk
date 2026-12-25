@@ -1,3 +1,3 @@
 """ParityHawk: prove a migrated table gives the same answers as the old one."""
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
