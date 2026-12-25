@@ -124,8 +124,11 @@ def cmd_run_all(args):
     for f in files:
         stem = os.path.splitext(os.path.basename(f))[0]
         print(f"--- {stem}")
+        owner = ""
         try:
-            res = compare(load(f, over))
+            cfg = load(f, over)
+            owner = cfg.get("owner", "")
+            res = compare(cfg)
             hp, _ = write(res, os.path.join(out, stem))
             _record(res, hp)
             v = res["verdict"]
@@ -138,22 +141,33 @@ def cmd_run_all(args):
             v = "ERROR"
             row = {"pair": stem, "verdict": v, "error": _say(e)}
             print(f"    ERROR  {row['error']}")
+        if owner:
+            row["owner"] = owner
         rows.append(row)
         if RANK[v] > RANK[worst]:
             worst = v
     counts = {k: sum(1 for r in rows if r["verdict"] == k) for k in RANK}
     private_dir(out)
+    from . import progress
+    snap = progress.snapshot(rows)
+    change = progress.compare_runs(snap, progress.last(out))
+    nxt = progress.fix_next(rows)
+    progress.save(out, snap)
     with private_open(os.path.join(out, "summary.json")) as fh:
-        json.dump({"tool": "parityhawk", "counts": counts, "pairs": rows}, fh, indent=2)
+        json.dump({"tool": "parityhawk", "counts": counts, "pairs": rows,
+                   "progress": dict(snap, **change, fix_next=[r["pair"] for r in nxt])}, fh, indent=2)
     with private_open(os.path.join(out, "summary.html")) as fh:
         fh.write(_summary_html(rows, counts))
     print(f"\n{len(rows)} pairs:  ✅ {counts['MATCH']} match   🟡 {counts['EXPLAINED']} explained   "
           f"❌ {counts['MISMATCH']} mismatch   ⚠ {counts['ERROR']} error")
+    for ln in progress.lines(snap, change, nxt):
+        print(ln)
     print(f"Summary: {os.path.join(out, 'summary.html')}")
     lines = [f"ParityHawk run-all: {len(rows)} pairs",
              f"match {counts['MATCH']}, explained {counts['EXPLAINED']}, "
              f"mismatch {counts['MISMATCH']}, error {counts['ERROR']}"]
     lines += [f"• {r['pair']}: {r['verdict']}" for r in rows if r["verdict"] != "MATCH"][:20]
+    lines += progress.lines(snap, change, [])[:2]
     _maybe_notify(args, worst, notify.message(lines))
     return 3 if worst == "ERROR" else EXIT[worst]
 

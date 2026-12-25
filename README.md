@@ -89,6 +89,25 @@ key: order_id
 
 Passwords are never written in the file: `${NAME}` is read from the environment variable `NAME`.
 
+## Migration progress across many tables
+
+A migration of hundreds of tables needs one place that shows how far it has come. Spotify runs
+its big migrations that way: a map of what's left, progress per team, and someone driving it to
+100%. `parityhawk run-all` now prints and saves that view:
+
+```
+Migration progress: 312 of 400 pairs proven (78%), +6 points since last run
+Went backwards since last run: gl_balances
+  risk-team: 40 of 70 (57.1%)
+  payments: 272 of 330 (82.4%)
+Fix next: fx_rates (3 rows), branch_codes (12 rows), ...
+```
+
+- Proven means MATCH, or every difference EXPLAINED.
+- Add `owner: payments` to a pair file to see progress per team.
+- "Fix next" lists the pairs closest to proven first, so the number moves quickly.
+- History stays in `progress-history.jsonl` in your reports folder, and `summary.json` has it all.
+
 ## Supported sources
 
 | Source | Install | Status |

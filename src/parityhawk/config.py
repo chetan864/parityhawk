@@ -36,7 +36,7 @@ class ConfigError(Exception):
     pass
 
 
-TOP = ("name", "old", "new", "key", "columns", "exclude", "pii", "map", "tolerance", "accept", "options")
+TOP = ("name", "old", "new", "key", "columns", "exclude", "pii", "map", "tolerance", "accept", "options", "owner")
 SIDE = ("type", "path", "table", "query", "where", "connect", "format", "region")
 
 
@@ -136,6 +136,7 @@ def load(path, overrides=None):
         "tolerance": raw.get("tolerance") or {},
         "accept": raw.get("accept") or [],
         "options": dict(DEFAULT_OPTIONS),
+        "owner": str(raw.get("owner") or "").strip(),
     }
     if not cfg["key"]:
         raise ConfigError("'key' is needed: the column(s) that identify a row, e.g.  key: order_id")
