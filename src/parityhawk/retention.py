@@ -4,7 +4,7 @@
     parityhawk purge REPORTS --older-than 180 --yes    # deletes it
 
 Nothing is deleted unless you run purge with --yes. Only files ParityHawk itself writes are deleted
-(report.html, result.json, summary.html, summary.json); anything else you put in a report folder is left where it is, and so is the folder.
+(report.html, result.json, summary.html, summary.json, progress-history.jsonl); anything else you put in a report folder is left where it is, and so is the folder.
 The age of a report folder is the time its newest ParityHawk file was written. Symbolic links are
 never followed. Set PARITYHAWK_RETENTION_DAYS to use a default for --older-than (for a scheduled clean-up).
 """
@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass, field
 
 ENV = "PARITYHAWK_RETENTION_DAYS"
-KNOWN = {'report.html', 'result.json', 'summary.html', 'summary.json'}
+KNOWN = {'report.html', 'result.json', 'summary.html', 'summary.json', 'progress-history.jsonl'}
 
 
 @dataclass
