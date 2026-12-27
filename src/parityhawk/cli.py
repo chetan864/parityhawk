@@ -8,6 +8,7 @@ import os
 import sys
 
 from . import __version__
+from . import feedback
 from .config import ConfigError, load
 from .dialects import MissingDriver
 from .engine import CompareError, compare
@@ -314,7 +315,7 @@ def _pro_only(args):
     return 3
 
 
-def main(argv=None):
+def _main(argv=None):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
@@ -334,3 +335,9 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)
         return 3
+
+
+def main(argv=None):
+    code = _main(argv)
+    feedback.after_run(argv, code)   # one feedback line for a person at a terminal; sends nothing
+    return code

@@ -202,6 +202,14 @@ its own token, allowed calls, speed limit and end date. Long work can run in the
 
 Buy at [chetan864.github.io/parityhawk](https://chetan864.github.io/parityhawk/#plans). Checkout by Paddle (Merchant of Record); 30-day refunds.
 
+## Feedback
+
+After a normal run at a terminal, ParityHawk prints one line on stderr with a link to
+[its GitHub issues page](https://github.com/chetan864/parityhawk/issues), where you can say what worked, what broke
+or what you'd want next. That's all it does: it makes no network call and sends nothing. The line stays off with
+`--json` or `--quiet`, in CI, and when output goes to a file or pipe. To turn it off, set `PARITYHAWK_NO_FEEDBACK=1`
+(or `HAWK_NO_FEEDBACK=1` for every Hawk tool).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE). Contact: chetan.vs9202@gmail.com

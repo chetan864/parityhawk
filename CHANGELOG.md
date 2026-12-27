@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4 (2026-12-27)
+
+- **Feedback line**: after a normal run at a terminal, one line on stderr links to the GitHub issues page so you can
+  say what worked, broke or is missing. Nothing is sent and nothing is collected. It stays off with `--json` or
+  `--quiet`, in CI, when output isn't a terminal, and when `PARITYHAWK_NO_FEEDBACK=1` (or `HAWK_NO_FEEDBACK=1`) is set.
+
 ## 0.3.3 (2026-12-25)
 
 - **Migration progress**: `run-all` shows how many pairs are proven, the change since the last run, pairs that went
